@@ -1,0 +1,13 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "java",
+      "name": "OliveConnect API",
+      "request": "launch",
+      "mainClass": "com.oliveconnect.OliveConnectApplication",
+      "projectName": "oliveconnect",
+      "env": { "SPRING_PROFILES_ACTIVE": "dev" }
+    }
+  ]
+}

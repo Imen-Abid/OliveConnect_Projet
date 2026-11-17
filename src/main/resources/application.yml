@@ -1,0 +1,16 @@
+spring:
+  application:
+    name: oliveconnect
+  data:
+    mongodb:
+      uri: ${MONGODB_URI:mongodb://oliveconnect:oliveconnect@localhost:27017/oliveconnect?authSource=admin}
+      auto-index-creation: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+
+server:
+  port: 8080

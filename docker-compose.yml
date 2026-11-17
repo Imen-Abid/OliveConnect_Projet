@@ -1,0 +1,16 @@
+# MongoDB only, for people running the API on their own machine (no dev container).
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: oliveconnect
+      MONGO_INITDB_ROOT_PASSWORD: oliveconnect
+      MONGO_INITDB_DATABASE: oliveconnect
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+
+volumes:
+  mongo-data:

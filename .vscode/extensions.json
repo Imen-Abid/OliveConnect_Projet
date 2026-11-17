@@ -1,0 +1,10 @@
+{
+  "recommendations": [
+    "ms-vscode-remote.remote-containers",
+    "vscjava.vscode-java-pack",
+    "vmware.vscode-boot-dev-pack",
+    "mongodb.mongodb-vscode",
+    "Postman.postman-for-vscode",
+    "ms-azuretools.vscode-docker"
+  ]
+}
