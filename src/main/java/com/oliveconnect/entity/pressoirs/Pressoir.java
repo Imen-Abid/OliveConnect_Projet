@@ -27,6 +27,8 @@ public class Pressoir {
 
     private Double capaciteTotale;
 
+    /** Indexed: PressoirRepository.findByStatutPressoir -- RC checking which pressoirs have capacity. */
+    @Indexed
     private StatutPressoir statutPressoir;
 
     /** Strict 1-1 in the diagram: each pressoir has exactly one managing ResponsablePressoir. */

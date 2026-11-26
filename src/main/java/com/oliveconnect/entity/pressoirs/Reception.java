@@ -24,6 +24,8 @@ public class Reception {
 
     private LocalDateTime dateReception;
 
+    /** Indexed: ReceptionRepository.findByStatutReception -- "en attente de confirmation" (RP03). */
+    @Indexed
     private StatutReception statutReception;
 
     private Double quantiteRecue;
@@ -50,7 +52,8 @@ public class Reception {
     @Indexed(unique = true, sparse = true)
     private String tourneeId;
 
-    /** Who personally confirmed it — kept even if the pressoir's responsable changes later. */
+    /** Who personally confirmed it — kept even if the pressoir's responsable changes later. Indexed: ReceptionRepository.findByResponsablePressoirId. */
+    @Indexed
     private String responsablePressoirId;
 
     /** Nullable: set when SystemePressoir (step 6) transmitted this reception automatically. */
