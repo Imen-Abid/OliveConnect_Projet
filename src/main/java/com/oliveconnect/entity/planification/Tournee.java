@@ -5,6 +5,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.Version;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
@@ -37,4 +38,8 @@ public class Tournee {
      * Each DemandeRecolte also keeps its own tourneeId for the reverse lookup.
      */
     private List<String> demandeIds = new ArrayList<>();
+
+    /** Optimistic lock: protects demandeIds and statutTournee from concurrent writers. */
+    @Version
+    private Long version;
 }

@@ -6,6 +6,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.Version;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
@@ -34,4 +35,8 @@ public class Alerte {
 
     /** Null until a ResponsableCollecte takes ownership of it. */
     private String responsableCollecteId;
+
+    /** Optimistic lock: two ResponsableCollecte racing to "traiter" the same alerte. */
+    @Version
+    private Long version;
 }

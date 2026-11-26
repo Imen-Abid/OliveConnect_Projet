@@ -5,6 +5,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.Version;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
@@ -31,4 +32,8 @@ public class Pressoir {
     /** Strict 1-1 in the diagram: each pressoir has exactly one managing ResponsablePressoir. */
     @Indexed(unique = true)
     private String responsableId;
+
+    /** Optimistic lock: capaciteTotale/statutPressoir can be updated from two places at once. */
+    @Version
+    private Long version;
 }

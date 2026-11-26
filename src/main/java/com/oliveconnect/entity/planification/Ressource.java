@@ -6,6 +6,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.Version;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 /**
@@ -29,4 +30,13 @@ public abstract class Ressource {
     private StatutRessource statutRessource;
 
     private String description;
+
+    /**
+     * Optimistic lock: a tracteur/benne/ouvrier can be fought over by two
+     * ResponsableLogistique affecting it to different tournees at the same
+     * moment. Spring Data rejects the second save with an
+     * OptimisticLockingFailureException instead of silently overwriting.
+     */
+    @Version
+    private Long version;
 }

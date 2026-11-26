@@ -6,6 +6,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.Version;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
@@ -45,4 +46,13 @@ public class DemandeRecolte {
 
     /** Set once grouped into a Tournee (entity added in step 4); null until then. */
     private String tourneeId;
+
+    /**
+     * Optimistic lock: not in the original list of 4, added for the same
+     * reason — an Agriculteur cancelling (A10.3) at the exact moment a
+     * ResponsableCollecte validates it (RC04) is the same race, just between
+     * a different pair of actors.
+     */
+    @Version
+    private Long version;
 }

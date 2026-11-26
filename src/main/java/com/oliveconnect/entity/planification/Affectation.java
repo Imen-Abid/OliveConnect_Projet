@@ -5,6 +5,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.Version;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
@@ -35,4 +36,8 @@ public class Affectation {
 
     @Indexed
     private String ressourceId;
+
+    /** Optimistic lock: affecter()/liberer() racing on the same affectation. */
+    @Version
+    private Long version;
 }
