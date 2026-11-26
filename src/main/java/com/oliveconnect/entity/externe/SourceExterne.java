@@ -4,6 +4,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 /**
@@ -20,9 +21,12 @@ public abstract class SourceExterne {
     @Id
     private String id;
 
+    /** Indexed: SourceExterneRepository.findByNom (admin config lookups, e.g. "OpenWeather"). */
+    @Indexed
     private String nom;
 
-    /** Plain String in the diagram — no SourceExterneType enum is declared for it. */
+    /** Plain String in the diagram — no SourceExterneType enum is declared for it. Indexed: findByType. */
+    @Indexed
     private String type;
 
     private String format;

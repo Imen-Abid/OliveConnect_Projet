@@ -3,6 +3,7 @@ package com.oliveconnect.entity.externe;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 /**
@@ -24,5 +25,7 @@ import org.springframework.data.mongodb.core.mapping.Document;
 @NoArgsConstructor
 public class CapteurMaturite extends SourceExterne {
 
+    /** Indexed: CapteurMaturiteRepository.findByLocalisation (still a text label, not geo -- see step 6). */
+    @Indexed
     private String localisation;
 }
