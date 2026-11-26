@@ -16,8 +16,9 @@ No Docker locally? Open the repo in **GitHub Codespaces** (Code, then Codespaces
 
 ## MongoDB tools
 
-- **In VS Code:** the *MongoDB for VS Code* extension is preinstalled. Connection string: `mongodb://oliveconnect:oliveconnect@localhost:27017/?authSource=admin`
+- **In VS Code:** the *MongoDB for VS Code* extension is preinstalled. Connection string: `mongodb://oliveconnect:oliveconnect@localhost:27017/?authSource=admin&replicaSet=rs0`
 - **MongoDB Compass (desktop):** install it on your machine and use the same connection string (port 27017 is forwarded)
+- Mongo runs as a single-node **replica set**, not a plain standalone instance, so the app can use multi-document transactions. A `mongo-init` container initiates it once and exits immediately — seeing it exit right after startup (`docker compose ps`) is expected, not a failure.
 
 ## Postman
 

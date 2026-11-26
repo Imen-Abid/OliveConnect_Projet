@@ -3,7 +3,7 @@ spring:
     name: oliveconnect
   data:
     mongodb:
-      uri: ${MONGODB_URI:mongodb://oliveconnect:oliveconnect@localhost:27017/oliveconnect?authSource=admin}
+      uri: ${MONGODB_URI:mongodb://oliveconnect:oliveconnect@localhost:27017/oliveconnect?authSource=admin&replicaSet=rs0}
       auto-index-creation: true
 
 management:

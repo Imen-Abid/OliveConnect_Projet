@@ -1,8 +1,15 @@
 # MongoDB only, for people running the API on their own machine (no dev container).
+#
+# Runs as a single-node replica set (not a plain standalone mongod) so the app
+# can use MongoDB multi-document transactions once the Service layer needs them
+# (e.g. keeping Tournee.demandeIds and DemandeRecolte.tourneeId consistent, or
+# MongoDB Change Streams later). The "mongo-init" container below initiates the
+# replica set once and exits — that single-run exit is expected, not a failure.
 services:
   mongo:
     image: mongo:7
     restart: unless-stopped
+    command: ["--replSet", "rs0", "--bind_ip_all"]
     environment:
       MONGO_INITDB_ROOT_USERNAME: oliveconnect
       MONGO_INITDB_ROOT_PASSWORD: oliveconnect
@@ -11,6 +18,30 @@ services:
       - "27017:27017"
     volumes:
       - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "-u", "oliveconnect", "-p", "oliveconnect", "--authenticationDatabase", "admin", "--eval", "db.runCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  mongo-init:
+    image: mongo:7
+    restart: "no"
+    depends_on:
+      mongo:
+        condition: service_healthy
+    # Registers this member as "localhost:27017" because the only client of
+    # *this* compose file is a Spring Boot process running directly on the
+    # host machine (see README "Without the dev container"). Idempotent: if
+    # the replica set already exists, it just prints a message and exits 0.
+    entrypoint:
+      - bash
+      - -c
+      - >
+        mongosh --host mongo --quiet -u oliveconnect -p oliveconnect
+        --authenticationDatabase admin --eval
+        "try { rs.status(); print('replica set already initialized'); }
+        catch (e) { rs.initiate({_id: 'rs0', members: [{_id: 0, host: 'localhost:27017'}]}); print('replica set initiated'); }"
 
 volumes:
   mongo-data:

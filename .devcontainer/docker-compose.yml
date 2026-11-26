@@ -5,13 +5,17 @@ services:
       - ..:/workspaces/oliveconnect:cached
     command: sleep infinity
     environment:
-      MONGODB_URI: mongodb://oliveconnect:oliveconnect@mongo:27017/oliveconnect?authSource=admin
+      MONGODB_URI: mongodb://oliveconnect:oliveconnect@mongo:27017/oliveconnect?authSource=admin&replicaSet=rs0
     depends_on:
-      - mongo
+      mongo-init:
+        condition: service_completed_successfully
 
+  # Single-node replica set (not a plain standalone mongod) so the app can use
+  # MongoDB multi-document transactions once the Service layer needs them.
   mongo:
     image: mongo:7
     restart: unless-stopped
+    command: ["--replSet", "rs0", "--bind_ip_all"]
     environment:
       MONGO_INITDB_ROOT_USERNAME: oliveconnect
       MONGO_INITDB_ROOT_PASSWORD: oliveconnect
@@ -20,6 +24,29 @@ services:
       - "27017:27017"
     volumes:
       - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "-u", "oliveconnect", "-p", "oliveconnect", "--authenticationDatabase", "admin", "--eval", "db.runCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # One-shot: initiates the replica set the first time, then exits 0 — "app"
+  # waits for this to finish before it starts, so it never races an
+  # uninitiated replica set (which has no primary yet and rejects writes).
+  mongo-init:
+    image: mongo:7
+    restart: "no"
+    depends_on:
+      mongo:
+        condition: service_healthy
+    entrypoint:
+      - bash
+      - -c
+      - >
+        mongosh --host mongo --quiet -u oliveconnect -p oliveconnect
+        --authenticationDatabase admin --eval
+        "try { rs.status(); print('replica set already initialized'); }
+        catch (e) { rs.initiate({_id: 'rs0', members: [{_id: 0, host: 'mongo:27017'}]}); print('replica set initiated'); }"
 
 volumes:
   mongo-data:
