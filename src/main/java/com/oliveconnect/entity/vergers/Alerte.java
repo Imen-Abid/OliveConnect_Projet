@@ -7,6 +7,9 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.annotation.Version;
+import org.springframework.data.mongodb.core.geo.GeoJsonPoint;
+import org.springframework.data.mongodb.core.index.GeoSpatialIndexType;
+import org.springframework.data.mongodb.core.index.GeoSpatialIndexed;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
@@ -29,9 +32,20 @@ public class Alerte {
 
     private StatutAlerte statutAlerte;
 
-    /** Verger this alert is about (location is read through the Verger, not duplicated here). */
+    /** Verger this alert is about. */
     @Indexed
     private String vergerId;
+
+    /**
+     * Optional precise spot the alert was reported from (spec A08:
+     * "géolocalisation automatique proposée"). Nullable on purpose: a verger
+     * can be large, and the agriculteur's device may not have a GPS fix, or
+     * the alert may be filed from an office rather than the field. When
+     * absent, the UI/service should fall back to the parent Verger's own
+     * localisation (see Verger.java) rather than require this field.
+     */
+    @GeoSpatialIndexed(type = GeoSpatialIndexType.GEO_2DSPHERE)
+    private GeoJsonPoint localisation;
 
     /** Null until a ResponsableCollecte takes ownership of it. */
     private String responsableCollecteId;
