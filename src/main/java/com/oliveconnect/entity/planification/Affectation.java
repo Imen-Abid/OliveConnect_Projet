@@ -27,6 +27,8 @@ public class Affectation {
 
     private LocalDate dateAffectation;
 
+    /** Indexed: AffectationRepository.findByStatutAffectation. */
+    @Indexed
     private StatutAffectation statutAffectation;
 
     private Double quantite;

@@ -26,6 +26,8 @@ public class Incident {
     /** Plain String in the diagram (no severity enum declared there). */
     private String gravite;
 
+    /** Indexed: IncidentRepository.findByStatutIncident -- "open incidents needing attention" dashboards. */
+    @Indexed
     private StatutIncident statutIncident;
 
     @Indexed

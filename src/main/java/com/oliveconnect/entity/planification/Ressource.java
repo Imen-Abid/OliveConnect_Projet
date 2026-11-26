@@ -7,6 +7,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.annotation.Version;
+import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 /**
@@ -25,8 +26,12 @@ public abstract class Ressource {
 
     private String reference;
 
+    /** Indexed: RessourceRepository.findByTypeRessource. */
+    @Indexed
     private TypeRessource typeRessource;
 
+    /** Indexed: RessourceRepository.findByStatutRessource -- backs RC11/RL07 "disponibilités". */
+    @Indexed
     private StatutRessource statutRessource;
 
     private String description;

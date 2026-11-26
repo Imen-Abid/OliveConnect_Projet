@@ -22,8 +22,12 @@ public class Tournee {
     @Id
     private String id;
 
+    /** Indexed: TourneeRepository.findByDatePrevue backs RL06 "Consulter le calendrier des tournées". */
+    @Indexed
     private LocalDate datePrevue;
 
+    /** Indexed: TourneeRepository.findByStatutTournee backs RC13 "Consulter l'avancement". */
+    @Indexed
     private StatutTournee statutTournee;
 
     private Double quantiteTotale;
