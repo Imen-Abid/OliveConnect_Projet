@@ -35,6 +35,8 @@ public class Verger {
 
     private Double rendementEstime;
 
+    /** Indexed: VergerRepository.findByStatutVerger backs RC08 "Prioriser les vergers". */
+    @Indexed
     private StatutVerger statutVerger;
 
     /** Owning Agriculteur (Utilisateur#id). */

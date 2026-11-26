@@ -29,6 +29,8 @@ public class DemandeRecolte {
 
     private TypeRecolte typeRecolte;
 
+    /** Indexed: DemandeRecolteRepository.findByStatutRecolte backs RC02 "Consulter les demandes". */
+    @Indexed
     private StatutDemande statutRecolte;
 
     private String commentaire;
@@ -44,7 +46,8 @@ public class DemandeRecolte {
     /** Set once a ResponsableCollecte looks at it; null while EN_ATTENTE. */
     private String responsableCollecteId;
 
-    /** Set once grouped into a Tournee (entity added in step 4); null until then. */
+    /** Set once grouped into a Tournee (entity added in step 4); null until then. Indexed: DemandeRecolteRepository.findByTourneeId. */
+    @Indexed
     private String tourneeId;
 
     /**

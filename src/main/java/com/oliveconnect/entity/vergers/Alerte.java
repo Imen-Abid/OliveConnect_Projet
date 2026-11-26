@@ -30,6 +30,8 @@ public class Alerte {
 
     private LocalDateTime dateSignalement;
 
+    /** Indexed: AlerteRepository.findByStatutAlerte backs RC06 "Traiter les alertes terrain". */
+    @Indexed
     private StatutAlerte statutAlerte;
 
     /** Verger this alert is about. */
@@ -47,7 +49,8 @@ public class Alerte {
     @GeoSpatialIndexed(type = GeoSpatialIndexType.GEO_2DSPHERE)
     private GeoJsonPoint localisation;
 
-    /** Null until a ResponsableCollecte takes ownership of it. */
+    /** Null until a ResponsableCollecte takes ownership of it. Indexed: AlerteRepository.findByResponsableCollecteId. */
+    @Indexed
     private String responsableCollecteId;
 
     /** Optimistic lock: two ResponsableCollecte racing to "traiter" the same alerte. */
