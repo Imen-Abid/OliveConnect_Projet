@@ -1,0 +1,48 @@
+package com.oliveconnect.entity;
+
+import com.oliveconnect.entity.enums.StatutDemande;
+import com.oliveconnect.entity.enums.TypeRecolte;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.Indexed;
+import org.springframework.data.mongodb.core.mapping.Document;
+
+import java.time.LocalDate;
+
+@Document(collection = "demandes_recolte")
+@Getter
+@Setter
+@NoArgsConstructor
+public class DemandeRecolte {
+
+    @Id
+    private String id;
+
+    private LocalDate dateDemande;
+
+    private LocalDate dateSouhaitee;
+
+    private Double quantiteEstimee;
+
+    private TypeRecolte typeRecolte;
+
+    private StatutDemande statutRecolte;
+
+    private String commentaire;
+
+    /** Verger concerned by this request (diagram: DemandeRecolte "0..*" --> "1" Verger). */
+    @Indexed
+    private String vergerId;
+
+    /** Agriculteur who filed the request. */
+    @Indexed
+    private String agriculteurId;
+
+    /** Set once a ResponsableCollecte looks at it; null while EN_ATTENTE. */
+    private String responsableCollecteId;
+
+    /** Set once grouped into a Tournee (entity added in step 4); null until then. */
+    private String tourneeId;
+}
