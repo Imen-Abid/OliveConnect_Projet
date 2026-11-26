@@ -1,0 +1,56 @@
+package com.oliveconnect.service.vergers;
+
+import com.oliveconnect.entity.vergers.Notification;
+import com.oliveconnect.repository.vergers.NotificationRepository;
+import org.springframework.stereotype.Service;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+/**
+ * Shared across every domain, per the team's own planning doc: "Dev2 crée un
+ * NotificationService partagé dès la semaine 1, que Dev1 et Dev3 appellent
+ * pour déclencher leurs notifications." Any Service in this project that
+ * needs to notify a user -- regardless of which domain it lives in -- calls
+ * envoyer(...) here; nobody else writes to the notifications collection
+ * directly.
+ */
+@Service
+public class NotificationService {
+
+    private final NotificationRepository notificationRepository;
+
+    public NotificationService(NotificationRepository notificationRepository) {
+        this.notificationRepository = notificationRepository;
+    }
+
+    public Notification envoyer(String utilisateurId, String titre, String message, String alerteId) {
+        Notification notification = new Notification();
+        notification.setUtilisateurId(utilisateurId);
+        notification.setTitre(titre);
+        notification.setMessage(message);
+        notification.setDateEnvoi(LocalDateTime.now());
+        notification.setLu(false);
+        notification.setAlerteId(alerteId);
+        return notificationRepository.save(notification);
+    }
+
+    public List<Notification> listerPourUtilisateur(String utilisateurId) {
+        return notificationRepository.findByUtilisateurIdOrderByDateEnvoiDesc(utilisateurId);
+    }
+
+    public List<Notification> listerNonLues(String utilisateurId) {
+        return notificationRepository.findByUtilisateurIdAndLu(utilisateurId, false);
+    }
+
+    public long compterNonLues(String utilisateurId) {
+        return notificationRepository.countByUtilisateurIdAndLuFalse(utilisateurId);
+    }
+
+    public Notification marquerCommeLue(String id) {
+        Notification notification = notificationRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Notification introuvable: " + id));
+        notification.setLu(true);
+        return notificationRepository.save(notification);
+    }
+}
