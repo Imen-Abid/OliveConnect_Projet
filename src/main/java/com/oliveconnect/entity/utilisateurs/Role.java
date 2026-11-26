@@ -1,4 +1,4 @@
-package com.oliveconnect.entity;
+package com.oliveconnect.entity.utilisateurs;
 
 import lombok.Getter;
 import lombok.NoArgsConstructor;

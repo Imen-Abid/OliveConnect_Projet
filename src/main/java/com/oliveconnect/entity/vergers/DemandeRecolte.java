@@ -1,4 +1,4 @@
-package com.oliveconnect.entity;
+package com.oliveconnect.entity.vergers;
 
 import com.oliveconnect.entity.enums.StatutDemande;
 import com.oliveconnect.entity.enums.TypeRecolte;

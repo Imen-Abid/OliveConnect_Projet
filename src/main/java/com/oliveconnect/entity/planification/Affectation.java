@@ -1,4 +1,4 @@
-package com.oliveconnect.entity;
+package com.oliveconnect.entity.planification;
 
 import com.oliveconnect.entity.enums.StatutAffectation;
 import lombok.Getter;

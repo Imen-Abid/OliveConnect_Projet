@@ -1,4 +1,4 @@
-package com.oliveconnect.entity;
+package com.oliveconnect.entity.pressoirs;
 
 import com.oliveconnect.entity.enums.QualiteOlives;
 import com.oliveconnect.entity.enums.StatutReception;

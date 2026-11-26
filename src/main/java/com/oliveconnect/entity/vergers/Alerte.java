@@ -1,4 +1,4 @@
-package com.oliveconnect.entity;
+package com.oliveconnect.entity.vergers;
 
 import com.oliveconnect.entity.enums.StatutAlerte;
 import com.oliveconnect.entity.enums.TypeAlerte;

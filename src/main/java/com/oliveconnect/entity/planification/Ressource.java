@@ -1,4 +1,4 @@
-package com.oliveconnect.entity;
+package com.oliveconnect.entity.planification;
 
 import com.oliveconnect.entity.enums.StatutRessource;
 import com.oliveconnect.entity.enums.TypeRessource;

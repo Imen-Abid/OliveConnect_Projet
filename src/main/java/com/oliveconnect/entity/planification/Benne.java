@@ -1,4 +1,4 @@
-package com.oliveconnect.entity;
+package com.oliveconnect.entity.planification;
 
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -9,13 +9,7 @@ import org.springframework.data.mongodb.core.mapping.Document;
 @Getter
 @Setter
 @NoArgsConstructor
-public class Ouvrier extends Ressource {
+public class Benne extends RessourceMaterielle {
 
-    private String nom;
-
-    private String prenom;
-
-    private String role;
-
-    private Boolean disponibilite;
+    private Double capacite;
 }

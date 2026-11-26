@@ -1,4 +1,4 @@
-package com.oliveconnect.entity;
+package com.oliveconnect.entity.pressoirs;
 
 import lombok.Getter;
 import lombok.NoArgsConstructor;
