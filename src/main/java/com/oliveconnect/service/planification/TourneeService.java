@@ -17,6 +17,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Cross-domain dependencies, and a refinement of the rule from step 13.
@@ -63,15 +64,20 @@ public class TourneeService {
      */
     @Transactional
     public Tournee planifierTournee(String chefEquipeId, LocalDate datePrevue, List<String> demandeIds) {
-        List<DemandeRecolte> demandes = new ArrayList<>();
+        // findAllById (one $in query) instead of findById in a loop (N round-trips) --
+        // fixed after a review flagged this as an N+1 pattern across three call sites.
+        List<DemandeRecolte> demandes = demandeRecolteRepository.findAllById(demandeIds);
+        if (demandes.size() != demandeIds.size()) {
+            Set<String> trouvees = demandes.stream().map(DemandeRecolte::getId).collect(Collectors.toSet());
+            List<String> manquantes = demandeIds.stream().filter(id -> !trouvees.contains(id)).toList();
+            throw new IllegalArgumentException("Demandes introuvables: " + manquantes);
+        }
+
         double quantiteTotale = 0;
-        for (String demandeId : demandeIds) {
-            DemandeRecolte demande = demandeRecolteRepository.findById(demandeId)
-                    .orElseThrow(() -> new IllegalArgumentException("Demande introuvable: " + demandeId));
+        for (DemandeRecolte demande : demandes) {
             if (demande.getStatutRecolte() != StatutDemande.VALIDEE) {
-                throw new IllegalStateException("Seules les demandes VALIDEE peuvent être groupées dans une tournée: " + demandeId);
+                throw new IllegalStateException("Seules les demandes VALIDEE peuvent être groupées dans une tournée: " + demande.getId());
             }
-            demandes.add(demande);
             quantiteTotale += demande.getQuantiteEstimee() != null ? demande.getQuantiteEstimee() : 0;
         }
 
@@ -151,10 +157,10 @@ public class TourneeService {
     }
 
     private void changerStatutVergersGroupes(Tournee tournee, StatutVerger statut) {
-        Set<String> vergerIds = new LinkedHashSet<>();
-        for (String demandeId : tournee.getDemandeIds()) {
-            demandeRecolteRepository.findById(demandeId).ifPresent(d -> vergerIds.add(d.getVergerId()));
-        }
+        List<DemandeRecolte> demandes = demandeRecolteRepository.findAllById(tournee.getDemandeIds());
+        Set<String> vergerIds = demandes.stream()
+                .map(DemandeRecolte::getVergerId)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
         vergerIds.forEach(vergerId -> vergerService.changerStatut(vergerId, statut));
     }
 

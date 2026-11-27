@@ -6,6 +6,7 @@ import com.oliveconnect.entity.planification.Tournee;
 import com.oliveconnect.entity.pressoirs.Pesee;
 import com.oliveconnect.entity.pressoirs.Pressoir;
 import com.oliveconnect.entity.pressoirs.Reception;
+import com.oliveconnect.entity.vergers.DemandeRecolte;
 import com.oliveconnect.repository.planification.TourneeRepository;
 import com.oliveconnect.repository.pressoirs.PressoirRepository;
 import com.oliveconnect.repository.pressoirs.ReceptionRepository;
@@ -22,6 +23,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * Known gap, flagged rather than papered over: RP02 "Consulter les
@@ -189,10 +191,11 @@ public class ReceptionService {
         if (tournee == null) {
             return;
         }
-        Set<String> agriculteurIds = new LinkedHashSet<>();
-        for (String demandeId : tournee.getDemandeIds()) {
-            demandeRecolteRepository.findById(demandeId).ifPresent(d -> agriculteurIds.add(d.getAgriculteurId()));
-        }
+        // findAllById (one $in query) instead of findById in a loop -- same N+1 fix as TourneeService.
+        List<DemandeRecolte> demandes = demandeRecolteRepository.findAllById(tournee.getDemandeIds());
+        Set<String> agriculteurIds = demandes.stream()
+                .map(DemandeRecolte::getAgriculteurId)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
         agriculteurIds.forEach(agriculteurId -> notificationService.envoyer(agriculteurId, titre, message, null));
     }
 
