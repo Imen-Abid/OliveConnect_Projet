@@ -39,6 +39,19 @@ public class AlerteService {
         return signaler(agriculteurId, vergerId, type, description, localisation);
     }
 
+    /**
+     * System-generated alert -- e.g. a CapteurMaturite's reading crossing a
+     * threshold during a periodic import (step 16's ImportService). No
+     * agriculteur ownership check here on purpose: nobody "signaled" this
+     * themselves, the system did, so there's no agriculteurId to check it
+     * against.
+     */
+    public Alerte signalerAutomatiquement(String vergerId, TypeAlerte type, String description) {
+        vergerRepository.findById(vergerId)
+                .orElseThrow(() -> new IllegalArgumentException("Verger introuvable: " + vergerId));
+        return creerAlerte(vergerId, type, description, null);
+    }
+
     /** Backs RC06 "Traiter les alertes terrain". */
     public List<Alerte> listerNouvelles() {
         return alerteRepository.findByStatutAlerte(StatutAlerte.NOUVELLE);
@@ -80,6 +93,11 @@ public class AlerteService {
         if (!verger.getAgriculteurId().equals(agriculteurId)) {
             throw new SecurityException("Ce verger n'appartient pas à cet agriculteur.");
         }
+        return creerAlerte(vergerId, type, description, localisation);
+    }
+
+    /** Shared by signaler(...) and signalerAutomatiquement(...): construction only, no ownership check -- callers decide if one's needed. */
+    private Alerte creerAlerte(String vergerId, TypeAlerte type, String description, GeoJsonPoint localisation) {
         Alerte alerte = new Alerte();
         alerte.setVergerId(vergerId);
         alerte.setTypeAlerte(type);

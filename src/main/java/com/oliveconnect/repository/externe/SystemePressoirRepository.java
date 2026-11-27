@@ -3,12 +3,15 @@ package com.oliveconnect.repository.externe;
 import com.oliveconnect.entity.externe.SystemePressoir;
 import org.springframework.data.mongodb.repository.MongoRepository;
 
+import java.util.Optional;
+
 /**
- * No extra query methods: SystemePressoir is always looked up by id, via
- * Reception.systemePressoirId / Pesee.sourceSystemeId -- there's no use case
- * yet for searching it by its only own field (adresse). Kept anyway so a
- * future import Service depends on a correctly typed repository instead of
- * filtering SourceExterneRepository results by hand.
+ * Step 11 left this with no extra query methods: SystemePressoir was always
+ * looked up by id, via Reception.systemePressoirId / Pesee.sourceSystemeId,
+ * and nothing needed to search it by its own field (adresse). Step 16 is
+ * the first real need -- seeding it idempotently requires a lookup by name.
  */
 public interface SystemePressoirRepository extends MongoRepository<SystemePressoir, String> {
+
+    Optional<SystemePressoir> findByNom(String nom);
 }

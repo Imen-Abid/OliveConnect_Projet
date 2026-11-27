@@ -7,10 +7,14 @@ import org.springframework.data.geo.Point;
 import org.springframework.data.mongodb.repository.MongoRepository;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface VergerRepository extends MongoRepository<Verger, String> {
 
     List<Verger> findByAgriculteurId(String agriculteurId);
+
+    /** Added in step 16: the simulated external maturity feed references vergers by name, not by internal id. */
+    Optional<Verger> findByNom(String nom);
 
     List<Verger> findByStatutVerger(StatutVerger statutVerger);
 
