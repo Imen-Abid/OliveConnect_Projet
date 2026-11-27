@@ -14,3 +14,11 @@ management:
 
 server:
   port: 8081
+
+jwt:
+  # Dev-only default, deliberately long enough to satisfy HS256's minimum key-length
+  # requirement (32+ bytes) -- override with a real secret via JWT_SECRET in any
+  # non-dev environment.
+  secret: ${JWT_SECRET:ceci-est-un-secret-de-developpement-a-ne-jamais-utiliser-en-production-changez-moi}
+  # 8 hours: a field worker's whole shift, not a short web-session timeout.
+  expiration-ms: ${JWT_EXPIRATION_MS:28800000}
