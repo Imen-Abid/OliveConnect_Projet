@@ -1,0 +1,40 @@
+:host {
+  display: block;
+  min-height: 100dvh;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  background: #4b6a3f;
+  color: #fff;
+}
+
+.app-header h1 {
+  font-size: 1.25rem;
+  margin: 0;
+}
+
+.backend-status {
+  font-size: 0.8rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 1rem;
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.backend-status.up {
+  background: #2e7d32;
+}
+
+.backend-status.down {
+  background: #c62828;
+}
+
+.app-main {
+  padding: 1rem;
+}

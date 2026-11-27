@@ -1,0 +1,14 @@
+<header class="app-header">
+  <h1>OliveConnect</h1>
+  <span class="backend-status" [class]="backendStatus()">
+    @switch (backendStatus()) {
+      @case ('checking') { Connexion au serveur... }
+      @case ('up') { Serveur connecté }
+      @case ('down') { Serveur injoignable }
+    }
+  </span>
+</header>
+
+<main class="app-main">
+  <router-outlet />
+</main>
