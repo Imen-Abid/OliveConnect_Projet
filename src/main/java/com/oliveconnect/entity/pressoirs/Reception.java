@@ -6,6 +6,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.Version;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
@@ -61,4 +62,14 @@ public class Reception {
 
     /** Embedded sub-documents, not a separate collection (see Pesee). */
     private List<Pesee> pesees = new ArrayList<>();
+
+    /**
+     * Added after a review: every other entity with a read-modify-write
+     * method got @Version in the original fix round, but this one was
+     * missed -- ajouterPesee() reads the pesees list, appends in memory,
+     * recomputes totals, then saves, which is a real lost-update race if
+     * two weighings of the same delivery happen close together.
+     */
+    @Version
+    private Long version;
 }

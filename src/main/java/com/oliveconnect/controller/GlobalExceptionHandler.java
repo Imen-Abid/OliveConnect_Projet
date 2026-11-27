@@ -1,6 +1,7 @@
 package com.oliveconnect.controller;
 
 import com.oliveconnect.controller.auth.IdentifiantsInvalidesException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -47,6 +48,20 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(SecurityException.class)
     public ResponseEntity<Map<String, Object>> interdit(SecurityException e) {
         return corps(HttpStatus.FORBIDDEN, e.getMessage());
+    }
+
+    /**
+     * Added after a review: every @Version field in this project exists
+     * specifically to make this exception possible (step 14's
+     * affecter()/liberer(), Reception.ajouterPesee, etc.), but until now
+     * nothing mapped it -- a genuine concurrent conflict (two
+     * ResponsableLogistique double-booking the same tracteur at the same
+     * instant) surfaced as a raw, unhandled 500 instead of a clean,
+     * actionable 409.
+     */
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    public ResponseEntity<Map<String, Object>> conflitDeVersion(OptimisticLockingFailureException e) {
+        return corps(HttpStatus.CONFLICT, "Cette ressource a été modifiée entre-temps par quelqu'un d'autre. Veuillez recharger et réessayer.");
     }
 
     private ResponseEntity<Map<String, Object>> corps(HttpStatus statut, String message) {
