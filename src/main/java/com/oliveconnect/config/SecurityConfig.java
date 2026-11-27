@@ -4,6 +4,7 @@ import com.oliveconnect.security.JwtAuthenticationFilter;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -15,11 +16,17 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 
 /**
  * Replaces the permitAll placeholder from step 1 with stateless JWT
- * authentication. @EnableMethodSecurity turns on @PreAuthorize for the
- * future Controller layer -- nothing uses it yet (this step adds exactly
- * one controller, AuthController, which is intentionally public), but
- * enabling it now means that step won't need to revisit this class just to
- * add role checks.
+ * authentication. @EnableMethodSecurity turns on @PreAuthorize, first put to
+ * use in step 18's CompteController/InscriptionController/
+ * UtilisateurController (hasRole('ADMINISTRATEUR') on the provisioning and
+ * account-status endpoints).
+ *
+ * Only two things are genuinely public here: /api/auth/login (step 17) and
+ * POST /api/inscriptions (step 18's V05/A01 "demander une inscription" --
+ * the one action a Visitor with no account at all must be able to reach).
+ * Everything else, including the other /api/inscriptions/** endpoints
+ * (listerEnAttente/accepter/refuser), falls through to anyRequest().authenticated()
+ * and is further narrowed by @PreAuthorize at the method level.
  *
  * CORS isn't configured here: the frontend doesn't exist yet, so there's no
  * real origin to allow -- guessing at one now would be worse than
@@ -43,6 +50,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                     .requestMatchers("/api/auth/**", "/actuator/health",
                             "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
+                    .requestMatchers(HttpMethod.POST, "/api/inscriptions").permitAll()
                     .anyRequest().authenticated())
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
             // Without this, Spring Security's default entry point for a request with

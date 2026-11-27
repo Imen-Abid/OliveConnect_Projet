@@ -33,6 +33,11 @@ public class UtilisateurService {
         return utilisateurRepository.findByEmail(email);
     }
 
+    /** Backs the future Controller's "/moi" self-profile endpoint, resolved from the JWT's own userId claim. */
+    public Utilisateur trouverParId(String id) {
+        return trouverOuEchouer(id);
+    }
+
     /**
      * Checks a login attempt: the account must exist, be active, and the
      * supplied password must match the stored hash. Returns the matching
