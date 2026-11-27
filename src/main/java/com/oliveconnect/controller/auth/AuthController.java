@@ -2,6 +2,7 @@ package com.oliveconnect.controller.auth;
 
 import com.oliveconnect.entity.utilisateurs.Role;
 import com.oliveconnect.entity.utilisateurs.Utilisateur;
+import com.oliveconnect.exception.RessourceIntrouvableException;
 import com.oliveconnect.repository.utilisateurs.RoleRepository;
 import com.oliveconnect.security.JwtService;
 import com.oliveconnect.service.utilisateurs.UtilisateurService;
@@ -37,7 +38,7 @@ public class AuthController {
         Utilisateur utilisateur = utilisateurService.verifierIdentifiants(demande.email(), demande.motDePasse())
                 .orElseThrow(IdentifiantsInvalidesException::new);
         Role role = roleRepository.findById(utilisateur.getRoleId())
-                .orElseThrow(() -> new IllegalStateException("Rôle introuvable pour cet utilisateur."));
+                .orElseThrow(() -> new RessourceIntrouvableException("Rôle introuvable pour cet utilisateur."));
 
         String token = jwtService.genererToken(utilisateur.getId(), utilisateur.getEmail(), role.getNom());
         return new ConnexionReponse(token, utilisateur.getId(), utilisateur.getNom(), utilisateur.getPrenom(), role.getNom());

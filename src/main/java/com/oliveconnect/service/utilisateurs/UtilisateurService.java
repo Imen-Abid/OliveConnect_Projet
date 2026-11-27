@@ -1,6 +1,7 @@
 package com.oliveconnect.service.utilisateurs;
 
 import com.oliveconnect.entity.utilisateurs.Utilisateur;
+import com.oliveconnect.exception.RessourceIntrouvableException;
 import com.oliveconnect.repository.utilisateurs.UtilisateurRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -64,6 +65,6 @@ public class UtilisateurService {
 
     private Utilisateur trouverOuEchouer(String id) {
         return utilisateurRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Utilisateur introuvable: " + id));
+                .orElseThrow(() -> new RessourceIntrouvableException("Utilisateur introuvable: " + id));
     }
 }

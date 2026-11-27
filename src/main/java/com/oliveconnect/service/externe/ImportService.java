@@ -7,6 +7,9 @@ import com.oliveconnect.entity.externe.MesureMaturite;
 import com.oliveconnect.entity.externe.MesureMeteo;
 import com.oliveconnect.entity.externe.ServiceMeteo;
 import com.oliveconnect.entity.vergers.Verger;
+import com.oliveconnect.exception.ConflitMetierException;
+import com.oliveconnect.exception.RequeteInvalideException;
+import com.oliveconnect.exception.RessourceIntrouvableException;
 import com.oliveconnect.repository.externe.CapteurMaturiteRepository;
 import com.oliveconnect.repository.externe.MesureMaturiteRepository;
 import com.oliveconnect.repository.externe.MesureMeteoRepository;
@@ -62,20 +65,22 @@ public class ImportService {
      */
     public MesureMeteo importerMesureMeteo(MesureMeteoImportee ligne) {
         ServiceMeteo source = serviceMeteoRepository.findByNom(ligne.sourceNom())
-                .orElseThrow(() -> new IllegalArgumentException("Source météo inconnue: " + ligne.sourceNom()));
+                .orElseThrow(() -> new RessourceIntrouvableException("Source météo inconnue: " + ligne.sourceNom()));
 
+        // RequeteInvalideException here, not RessourceIntrouvableException above: these
+        // three aren't "not found", they're AD06.2 conformity failures on the data itself.
         if (ligne.temperature() == null || ligne.temperature() < -20 || ligne.temperature() > 55) {
-            throw new IllegalArgumentException("Température hors plage plausible: " + ligne.temperature());
+            throw new RequeteInvalideException("Température hors plage plausible: " + ligne.temperature());
         }
         if (ligne.humidite() == null || ligne.humidite() < 0 || ligne.humidite() > 100) {
-            throw new IllegalArgumentException("Humidité hors plage plausible: " + ligne.humidite());
+            throw new RequeteInvalideException("Humidité hors plage plausible: " + ligne.humidite());
         }
         if (ligne.precipitation() == null || ligne.precipitation() < 0) {
-            throw new IllegalArgumentException("Précipitation négative invalide: " + ligne.precipitation());
+            throw new RequeteInvalideException("Précipitation négative invalide: " + ligne.precipitation());
         }
 
         if (mesureMeteoRepository.existsBySourceIdAndDateMesure(source.getId(), ligne.dateMesure())) {
-            throw new IllegalStateException("Mesure déjà importée pour cette source à cette date: " + ligne.dateMesure());
+            throw new ConflitMetierException("Mesure déjà importée pour cette source à cette date: " + ligne.dateMesure());
         }
 
         MesureMeteo mesure = new MesureMeteo();
@@ -100,15 +105,15 @@ public class ImportService {
      */
     public MesureMaturite importerMesureMaturite(MesureMaturiteImportee ligne) {
         if (ligne.indiceMaturite() == null || ligne.indiceMaturite() < 0 || ligne.indiceMaturite() > 100) {
-            throw new IllegalArgumentException("Indice de maturité hors plage plausible: " + ligne.indiceMaturite());
+            throw new RequeteInvalideException("Indice de maturité hors plage plausible: " + ligne.indiceMaturite());
         }
         CapteurMaturite capteur = capteurMaturiteRepository.findByNom(ligne.capteurNom())
-                .orElseThrow(() -> new IllegalArgumentException("Capteur inconnu: " + ligne.capteurNom()));
+                .orElseThrow(() -> new RessourceIntrouvableException("Capteur inconnu: " + ligne.capteurNom()));
         Verger verger = vergerRepository.findByNom(ligne.vergerNom())
-                .orElseThrow(() -> new IllegalArgumentException("Verger inconnu: " + ligne.vergerNom()));
+                .orElseThrow(() -> new RessourceIntrouvableException("Verger inconnu: " + ligne.vergerNom()));
 
         if (mesureMaturiteRepository.existsByCapteurIdAndDateMesure(capteur.getId(), ligne.dateMesure())) {
-            throw new IllegalStateException("Mesure déjà importée pour ce capteur à cette date: " + ligne.dateMesure());
+            throw new ConflitMetierException("Mesure déjà importée pour ce capteur à cette date: " + ligne.dateMesure());
         }
 
         MesureMaturite mesure = new MesureMaturite();

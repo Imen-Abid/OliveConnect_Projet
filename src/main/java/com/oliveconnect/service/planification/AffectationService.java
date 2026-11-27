@@ -4,6 +4,8 @@ import com.oliveconnect.entity.enums.StatutAffectation;
 import com.oliveconnect.entity.enums.StatutRessource;
 import com.oliveconnect.entity.planification.Affectation;
 import com.oliveconnect.entity.planification.Ressource;
+import com.oliveconnect.exception.ConflitMetierException;
+import com.oliveconnect.exception.RessourceIntrouvableException;
 import com.oliveconnect.repository.planification.AffectationRepository;
 import com.oliveconnect.repository.planification.RessourceRepository;
 import com.oliveconnect.repository.planification.TourneeRepository;
@@ -42,11 +44,11 @@ public class AffectationService {
     @Transactional
     public Affectation affecter(String tourneeId, String ressourceId, LocalDate dateAffectation, Double quantite) {
         tourneeRepository.findById(tourneeId)
-                .orElseThrow(() -> new IllegalArgumentException("Tournée introuvable: " + tourneeId));
+                .orElseThrow(() -> new RessourceIntrouvableException("Tournée introuvable: " + tourneeId));
         Ressource ressource = ressourceRepository.findById(ressourceId)
-                .orElseThrow(() -> new IllegalArgumentException("Ressource introuvable: " + ressourceId));
+                .orElseThrow(() -> new RessourceIntrouvableException("Ressource introuvable: " + ressourceId));
         if (ressource.getStatutRessource() != StatutRessource.DISPONIBLE) {
-            throw new IllegalStateException("Cette ressource n'est pas disponible: " + ressourceId);
+            throw new ConflitMetierException("Cette ressource n'est pas disponible: " + ressourceId);
         }
 
         Affectation affectation = new Affectation();
@@ -65,7 +67,7 @@ public class AffectationService {
     @Transactional
     public Affectation liberer(String idAffectation) {
         Affectation affectation = affectationRepository.findById(idAffectation)
-                .orElseThrow(() -> new IllegalArgumentException("Affectation introuvable: " + idAffectation));
+                .orElseThrow(() -> new RessourceIntrouvableException("Affectation introuvable: " + idAffectation));
         affectation.setStatutAffectation(StatutAffectation.TERMINEE);
         Affectation sauvegardee = affectationRepository.save(affectation);
 

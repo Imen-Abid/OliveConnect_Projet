@@ -2,6 +2,9 @@ package com.oliveconnect.service.pressoirs;
 
 import com.oliveconnect.entity.enums.StatutPressoir;
 import com.oliveconnect.entity.pressoirs.Pressoir;
+import com.oliveconnect.exception.AccesRefuseException;
+import com.oliveconnect.exception.ConflitMetierException;
+import com.oliveconnect.exception.RessourceIntrouvableException;
 import com.oliveconnect.repository.pressoirs.PressoirRepository;
 import org.springframework.stereotype.Service;
 
@@ -26,7 +29,7 @@ public class PressoirService {
      */
     public Pressoir creerPressoir(String nom, String location, String adresse, Double capaciteTotale, String responsableId) {
         if (pressoirRepository.findByResponsableId(responsableId).isPresent()) {
-            throw new IllegalStateException("Ce responsable gère déjà un pressoir: " + responsableId);
+            throw new ConflitMetierException("Ce responsable gère déjà un pressoir: " + responsableId);
         }
         Pressoir pressoir = new Pressoir();
         pressoir.setNom(nom);
@@ -60,12 +63,12 @@ public class PressoirService {
     /** Package-private: used by ReceptionService to validate pressoir ownership without duplicating the lookup. */
     Pressoir trouverOuEchouer(String id) {
         return pressoirRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Pressoir introuvable: " + id));
+                .orElseThrow(() -> new RessourceIntrouvableException("Pressoir introuvable: " + id));
     }
 
     private void exigerResponsable(Pressoir pressoir, String responsableId) {
         if (!pressoir.getResponsableId().equals(responsableId)) {
-            throw new SecurityException("Ce pressoir n'est pas géré par ce responsable.");
+            throw new AccesRefuseException("Ce pressoir n'est pas géré par ce responsable.");
         }
     }
 }

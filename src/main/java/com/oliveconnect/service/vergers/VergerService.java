@@ -2,6 +2,8 @@ package com.oliveconnect.service.vergers;
 
 import com.oliveconnect.entity.enums.StatutVerger;
 import com.oliveconnect.entity.vergers.Verger;
+import com.oliveconnect.exception.AccesRefuseException;
+import com.oliveconnect.exception.RessourceIntrouvableException;
 import com.oliveconnect.repository.vergers.VergerRepository;
 import org.springframework.data.geo.Distance;
 import org.springframework.data.geo.Metrics;
@@ -70,12 +72,12 @@ public class VergerService {
 
     private Verger trouverOuEchouer(String id) {
         return vergerRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Verger introuvable: " + id));
+                .orElseThrow(() -> new RessourceIntrouvableException("Verger introuvable: " + id));
     }
 
     private void exigerProprietaire(Verger verger, String agriculteurId) {
         if (!verger.getAgriculteurId().equals(agriculteurId)) {
-            throw new SecurityException("Ce verger n'appartient pas à cet agriculteur.");
+            throw new AccesRefuseException("Ce verger n'appartient pas à cet agriculteur.");
         }
     }
 }

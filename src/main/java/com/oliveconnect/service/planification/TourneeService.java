@@ -5,6 +5,9 @@ import com.oliveconnect.entity.enums.StatutTournee;
 import com.oliveconnect.entity.enums.StatutVerger;
 import com.oliveconnect.entity.planification.Tournee;
 import com.oliveconnect.entity.vergers.DemandeRecolte;
+import com.oliveconnect.exception.AccesRefuseException;
+import com.oliveconnect.exception.ConflitMetierException;
+import com.oliveconnect.exception.RessourceIntrouvableException;
 import com.oliveconnect.repository.planification.TourneeRepository;
 import com.oliveconnect.repository.vergers.DemandeRecolteRepository;
 import com.oliveconnect.service.vergers.NotificationService;
@@ -72,13 +75,13 @@ public class TourneeService {
         if (demandes.size() != demandeIds.size()) {
             Set<String> trouvees = demandes.stream().map(DemandeRecolte::getId).collect(Collectors.toSet());
             List<String> manquantes = demandeIds.stream().filter(id -> !trouvees.contains(id)).toList();
-            throw new IllegalArgumentException("Demandes introuvables: " + manquantes);
+            throw new RessourceIntrouvableException("Demandes introuvables: " + manquantes);
         }
 
         double quantiteTotale = 0;
         for (DemandeRecolte demande : demandes) {
             if (demande.getStatutRecolte() != StatutDemande.VALIDEE) {
-                throw new IllegalStateException("Seules les demandes VALIDEE peuvent être groupées dans une tournée: " + demande.getId());
+                throw new ConflitMetierException("Seules les demandes VALIDEE peuvent être groupées dans une tournée: " + demande.getId());
             }
             quantiteTotale += demande.getQuantiteEstimee() != null ? demande.getQuantiteEstimee() : 0;
         }
@@ -120,7 +123,7 @@ public class TourneeService {
         Tournee tournee = trouverOuEchouer(id);
         exigerChefEquipe(tournee, chefEquipeId);
         if (tournee.getStatutTournee() != StatutTournee.PLANIFIEE) {
-            throw new IllegalStateException("Cette tournée a déjà démarré ou est terminée.");
+            throw new ConflitMetierException("Cette tournée a déjà démarré ou est terminée.");
         }
         tournee.setStatutTournee(StatutTournee.EN_COURS);
         Tournee sauvegardee = tourneeRepository.save(tournee);
@@ -140,7 +143,7 @@ public class TourneeService {
         Tournee tournee = trouverOuEchouer(id);
         exigerChefEquipe(tournee, chefEquipeId);
         if (tournee.getStatutTournee() != StatutTournee.EN_COURS) {
-            throw new IllegalStateException("La tournée doit être EN_COURS pour enregistrer une quantité récoltée.");
+            throw new ConflitMetierException("La tournée doit être EN_COURS pour enregistrer une quantité récoltée.");
         }
         tournee.setQuantiteTotale(quantiteReelle);
         return tourneeRepository.save(tournee);
@@ -151,7 +154,7 @@ public class TourneeService {
         Tournee tournee = trouverOuEchouer(id);
         exigerChefEquipe(tournee, chefEquipeId);
         if (tournee.getStatutTournee() != StatutTournee.EN_COURS) {
-            throw new IllegalStateException("Seule une tournée EN_COURS peut être clôturée.");
+            throw new ConflitMetierException("Seule une tournée EN_COURS peut être clôturée.");
         }
         tournee.setStatutTournee(StatutTournee.TERMINEE);
         Tournee sauvegardee = tourneeRepository.save(tournee);
@@ -170,12 +173,12 @@ public class TourneeService {
 
     private Tournee trouverOuEchouer(String id) {
         return tourneeRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Tournée introuvable: " + id));
+                .orElseThrow(() -> new RessourceIntrouvableException("Tournée introuvable: " + id));
     }
 
     private void exigerChefEquipe(Tournee tournee, String chefEquipeId) {
         if (!tournee.getChefEquipeId().equals(chefEquipeId)) {
-            throw new SecurityException("Cette tournée n'est pas dirigée par ce chef d'équipe.");
+            throw new AccesRefuseException("Cette tournée n'est pas dirigée par ce chef d'équipe.");
         }
     }
 }

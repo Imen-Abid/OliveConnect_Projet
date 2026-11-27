@@ -6,6 +6,9 @@ import com.oliveconnect.entity.enums.TypeRecolte;
 import com.oliveconnect.entity.planification.Tournee;
 import com.oliveconnect.entity.vergers.DemandeRecolte;
 import com.oliveconnect.entity.vergers.Verger;
+import com.oliveconnect.exception.AccesRefuseException;
+import com.oliveconnect.exception.ConflitMetierException;
+import com.oliveconnect.exception.RessourceIntrouvableException;
 import com.oliveconnect.repository.planification.TourneeRepository;
 import com.oliveconnect.repository.vergers.DemandeRecolteRepository;
 import com.oliveconnect.repository.vergers.VergerRepository;
@@ -48,9 +51,9 @@ public class DemandeRecolteService {
     public DemandeRecolte declarerRecolte(String agriculteurId, String vergerId, LocalDate dateSouhaitee,
                                            Double quantiteEstimee, TypeRecolte typeRecolte, String commentaire) {
         Verger verger = vergerRepository.findById(vergerId)
-                .orElseThrow(() -> new IllegalArgumentException("Verger introuvable: " + vergerId));
+                .orElseThrow(() -> new RessourceIntrouvableException("Verger introuvable: " + vergerId));
         if (!verger.getAgriculteurId().equals(agriculteurId)) {
-            throw new SecurityException("Ce verger n'appartient pas à cet agriculteur.");
+            throw new AccesRefuseException("Ce verger n'appartient pas à cet agriculteur.");
         }
 
         DemandeRecolte demande = new DemandeRecolte();
@@ -140,18 +143,18 @@ public class DemandeRecolteService {
 
     private DemandeRecolte trouverOuEchouer(String id) {
         return demandeRecolteRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Demande introuvable: " + id));
+                .orElseThrow(() -> new RessourceIntrouvableException("Demande introuvable: " + id));
     }
 
     private void exigerProprietaire(DemandeRecolte demande, String agriculteurId) {
         if (!demande.getAgriculteurId().equals(agriculteurId)) {
-            throw new SecurityException("Cette demande n'appartient pas à cet agriculteur.");
+            throw new AccesRefuseException("Cette demande n'appartient pas à cet agriculteur.");
         }
     }
 
     private void exigerEnAttente(DemandeRecolte demande) {
         if (demande.getStatutRecolte() != StatutDemande.EN_ATTENTE) {
-            throw new IllegalStateException("Cette demande a déjà été traitée.");
+            throw new ConflitMetierException("Cette demande a déjà été traitée.");
         }
     }
 
@@ -162,7 +165,7 @@ public class DemandeRecolteService {
         }
         Tournee tournee = tourneeRepository.findById(demande.getTourneeId()).orElse(null);
         if (tournee != null && tournee.getStatutTournee() != StatutTournee.PLANIFIEE) {
-            throw new IllegalStateException("La tournée a déjà démarré, cette demande ne peut plus être modifiée ou annulée.");
+            throw new ConflitMetierException("La tournée a déjà démarré, cette demande ne peut plus être modifiée ou annulée.");
         }
     }
 }

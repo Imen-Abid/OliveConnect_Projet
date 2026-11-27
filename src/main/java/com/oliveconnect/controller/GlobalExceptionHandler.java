@@ -1,6 +1,10 @@
 package com.oliveconnect.controller;
 
 import com.oliveconnect.controller.auth.IdentifiantsInvalidesException;
+import com.oliveconnect.exception.AccesRefuseException;
+import com.oliveconnect.exception.ConflitMetierException;
+import com.oliveconnect.exception.RequeteInvalideException;
+import com.oliveconnect.exception.RessourceIntrouvableException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -14,21 +18,22 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Maps the exception vocabulary every Service has used since step 12/13 --
- * IllegalArgumentException for "not found", IllegalStateException for a
- * business-rule conflict, SecurityException for "not allowed" -- onto HTTP
- * status codes, in one place instead of scattered try/catch across
- * controllers. That vocabulary was chosen deliberately back then specifically
- * so this step wouldn't have to invent a mapping for a dozen different
- * custom exception types.
+ * Maps exceptions onto HTTP status codes in one place instead of scattered
+ * try/catch across controllers.
  *
- * Known trade-off, not a forgotten edge case: reusing plain JDK exceptions
- * this way means a genuine bug that happens to throw IllegalArgumentException
- * for an unrelated reason would also surface as a 404. A dedicated exception
- * hierarchy (e.g. RessourceIntrouvableException) would remove that ambiguity,
- * but retrofitting every throw site across five Service-layer steps is a
- * separate, larger refactor than this Security step -- flagged for later,
- * not done here under a different name.
+ * Primary vocabulary (added after a review): the com.oliveconnect.exception
+ * hierarchy -- RessourceIntrouvableException (404), ConflitMetierException
+ * (409), AccesRefuseException (403), RequeteInvalideException (400) -- which
+ * every Service now throws deliberately and unambiguously. This replaces the
+ * original step-12/13 approach of reusing plain JDK exceptions
+ * (IllegalArgumentException/IllegalStateException/SecurityException) for the
+ * same purpose, which worked but meant a genuine bug that happened to throw
+ * one of those for an unrelated reason would be indistinguishable from an
+ * intentional signal.
+ *
+ * The JDK exception handlers below are kept anyway, as a fallback safety net
+ * for anything unexpected (framework code, a real bug) -- not because any
+ * Service still throws them on purpose.
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -38,6 +43,27 @@ public class GlobalExceptionHandler {
         return corps(HttpStatus.UNAUTHORIZED, e.getMessage());
     }
 
+    @ExceptionHandler(RessourceIntrouvableException.class)
+    public ResponseEntity<Map<String, Object>> ressourceIntrouvable(RessourceIntrouvableException e) {
+        return corps(HttpStatus.NOT_FOUND, e.getMessage());
+    }
+
+    @ExceptionHandler(ConflitMetierException.class)
+    public ResponseEntity<Map<String, Object>> conflitMetier(ConflitMetierException e) {
+        return corps(HttpStatus.CONFLICT, e.getMessage());
+    }
+
+    @ExceptionHandler(AccesRefuseException.class)
+    public ResponseEntity<Map<String, Object>> accesRefuse(AccesRefuseException e) {
+        return corps(HttpStatus.FORBIDDEN, e.getMessage());
+    }
+
+    @ExceptionHandler(RequeteInvalideException.class)
+    public ResponseEntity<Map<String, Object>> requeteInvalide(RequeteInvalideException e) {
+        return corps(HttpStatus.BAD_REQUEST, e.getMessage());
+    }
+
+    /** Fallback only -- see class comment. Nothing in this project throws these on purpose anymore. */
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Map<String, Object>> introuvable(IllegalArgumentException e) {
         return corps(HttpStatus.NOT_FOUND, e.getMessage());

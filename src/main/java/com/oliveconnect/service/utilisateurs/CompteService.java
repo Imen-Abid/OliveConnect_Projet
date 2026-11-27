@@ -8,6 +8,7 @@ import com.oliveconnect.entity.utilisateurs.ResponsableLogistique;
 import com.oliveconnect.entity.utilisateurs.ResponsablePressoir;
 import com.oliveconnect.entity.utilisateurs.Role;
 import com.oliveconnect.entity.utilisateurs.Utilisateur;
+import com.oliveconnect.exception.ConflitMetierException;
 import com.oliveconnect.repository.utilisateurs.AdministrateurRepository;
 import com.oliveconnect.repository.utilisateurs.AgriculteurRepository;
 import com.oliveconnect.repository.utilisateurs.ChefEquipeRepository;
@@ -125,10 +126,10 @@ public class CompteService {
     private void remplirChampsCommuns(Utilisateur utilisateur, String nom, String prenom, String email,
                                        String telephone, String motDePasseHache, String roleNom) {
         if (utilisateurRepository.existsByEmail(email)) {
-            throw new IllegalStateException("Un compte existe déjà avec cet email: " + email);
+            throw new ConflitMetierException("Un compte existe déjà avec cet email: " + email);
         }
         Role role = roleService.trouverParNom(roleNom)
-                .orElseThrow(() -> new IllegalStateException("Rôle inconnu: " + roleNom));
+                .orElseThrow(() -> new ConflitMetierException("Rôle inconnu: " + roleNom));
         utilisateur.setNom(nom);
         utilisateur.setPrenom(prenom);
         utilisateur.setEmail(email);

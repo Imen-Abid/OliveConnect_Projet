@@ -3,6 +3,8 @@ package com.oliveconnect.service.utilisateurs;
 import com.oliveconnect.entity.enums.StatutDemandeInscription;
 import com.oliveconnect.entity.utilisateurs.Agriculteur;
 import com.oliveconnect.entity.utilisateurs.DemandeInscription;
+import com.oliveconnect.exception.ConflitMetierException;
+import com.oliveconnect.exception.RessourceIntrouvableException;
 import com.oliveconnect.repository.utilisateurs.DemandeInscriptionRepository;
 import com.oliveconnect.repository.utilisateurs.UtilisateurRepository;
 import lombok.extern.slf4j.Slf4j;
@@ -36,10 +38,10 @@ public class DemandeInscriptionService {
     public DemandeInscription soumettre(String nom, String prenom, String email, String telephone,
                                          String motDePasseClair, String adresse, String commentaire) {
         if (utilisateurRepository.existsByEmail(email)) {
-            throw new IllegalStateException("Un compte existe déjà avec cet email: " + email);
+            throw new ConflitMetierException("Un compte existe déjà avec cet email: " + email);
         }
         if (demandeInscriptionRepository.findByEmail(email).isPresent()) {
-            throw new IllegalStateException("Une demande d'inscription est déjà en cours pour cet email: " + email);
+            throw new ConflitMetierException("Une demande d'inscription est déjà en cours pour cet email: " + email);
         }
 
         DemandeInscription demande = new DemandeInscription();
@@ -102,12 +104,12 @@ public class DemandeInscriptionService {
 
     private DemandeInscription trouverOuEchouer(String demandeId) {
         return demandeInscriptionRepository.findById(demandeId)
-                .orElseThrow(() -> new IllegalArgumentException("Demande introuvable: " + demandeId));
+                .orElseThrow(() -> new RessourceIntrouvableException("Demande introuvable: " + demandeId));
     }
 
     private void exigerEnAttente(DemandeInscription demande) {
         if (demande.getStatut() != StatutDemandeInscription.EN_ATTENTE) {
-            throw new IllegalStateException("Cette demande a déjà été traitée.");
+            throw new ConflitMetierException("Cette demande a déjà été traitée.");
         }
     }
 }

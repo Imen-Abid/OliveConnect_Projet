@@ -1,6 +1,7 @@
 package com.oliveconnect.service.vergers;
 
 import com.oliveconnect.entity.vergers.Notification;
+import com.oliveconnect.exception.RessourceIntrouvableException;
 import com.oliveconnect.repository.vergers.NotificationRepository;
 import org.springframework.stereotype.Service;
 
@@ -49,7 +50,7 @@ public class NotificationService {
 
     public Notification marquerCommeLue(String id) {
         Notification notification = notificationRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Notification introuvable: " + id));
+                .orElseThrow(() -> new RessourceIntrouvableException("Notification introuvable: " + id));
         notification.setLu(true);
         return notificationRepository.save(notification);
     }

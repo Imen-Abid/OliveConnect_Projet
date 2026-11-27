@@ -7,6 +7,9 @@ import com.oliveconnect.entity.pressoirs.Pesee;
 import com.oliveconnect.entity.pressoirs.Pressoir;
 import com.oliveconnect.entity.pressoirs.Reception;
 import com.oliveconnect.entity.vergers.DemandeRecolte;
+import com.oliveconnect.exception.AccesRefuseException;
+import com.oliveconnect.exception.ConflitMetierException;
+import com.oliveconnect.exception.RessourceIntrouvableException;
 import com.oliveconnect.repository.planification.TourneeRepository;
 import com.oliveconnect.repository.pressoirs.PressoirRepository;
 import com.oliveconnect.repository.pressoirs.ReceptionRepository;
@@ -72,12 +75,12 @@ public class ReceptionService {
                                          Double tauxOlivesAbimees, Double tauxImpuretes, Double indiceMaturite,
                                          String observation) {
         Pressoir pressoir = pressoirRepository.findById(pressoirId)
-                .orElseThrow(() -> new IllegalArgumentException("Pressoir introuvable: " + pressoirId));
+                .orElseThrow(() -> new RessourceIntrouvableException("Pressoir introuvable: " + pressoirId));
         if (!pressoir.getResponsableId().equals(responsablePressoirId)) {
-            throw new SecurityException("Ce pressoir n'est pas géré par ce responsable.");
+            throw new AccesRefuseException("Ce pressoir n'est pas géré par ce responsable.");
         }
         if (receptionRepository.findByTourneeId(tourneeId).isPresent()) {
-            throw new IllegalStateException("Cette tournée a déjà une réception enregistrée: " + tourneeId);
+            throw new ConflitMetierException("Cette tournée a déjà une réception enregistrée: " + tourneeId);
         }
 
         Reception reception = new Reception();
@@ -205,12 +208,12 @@ public class ReceptionService {
 
     private void exigerResponsable(Reception reception, String responsablePressoirId) {
         if (!reception.getResponsablePressoirId().equals(responsablePressoirId)) {
-            throw new SecurityException("Cette réception n'est pas gérée par ce responsable.");
+            throw new AccesRefuseException("Cette réception n'est pas gérée par ce responsable.");
         }
     }
 
     private Reception trouverOuEchouer(String id) {
         return receptionRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Réception introuvable: " + id));
+                .orElseThrow(() -> new RessourceIntrouvableException("Réception introuvable: " + id));
     }
 }

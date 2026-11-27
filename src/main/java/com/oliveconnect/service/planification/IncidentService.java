@@ -3,6 +3,9 @@ package com.oliveconnect.service.planification;
 import com.oliveconnect.entity.enums.StatutIncident;
 import com.oliveconnect.entity.planification.Incident;
 import com.oliveconnect.entity.planification.Tournee;
+import com.oliveconnect.exception.AccesRefuseException;
+import com.oliveconnect.exception.ConflitMetierException;
+import com.oliveconnect.exception.RessourceIntrouvableException;
 import com.oliveconnect.repository.planification.IncidentRepository;
 import com.oliveconnect.repository.planification.TourneeRepository;
 import org.springframework.stereotype.Service;
@@ -30,9 +33,9 @@ public class IncidentService {
 
     public Incident signaler(String tourneeId, String chefEquipeId, String description, String gravite) {
         Tournee tournee = tourneeRepository.findById(tourneeId)
-                .orElseThrow(() -> new IllegalArgumentException("Tournée introuvable: " + tourneeId));
+                .orElseThrow(() -> new RessourceIntrouvableException("Tournée introuvable: " + tourneeId));
         if (!tournee.getChefEquipeId().equals(chefEquipeId)) {
-            throw new SecurityException("Cette tournée n'est pas dirigée par ce chef d'équipe.");
+            throw new AccesRefuseException("Cette tournée n'est pas dirigée par ce chef d'équipe.");
         }
         Incident incident = new Incident();
         incident.setTourneeId(tourneeId);
@@ -47,7 +50,7 @@ public class IncidentService {
     public Incident resoudre(String id) {
         Incident incident = trouverOuEchouer(id);
         if (incident.getStatutIncident() == StatutIncident.RESOLU) {
-            throw new IllegalStateException("Cet incident est déjà résolu.");
+            throw new ConflitMetierException("Cet incident est déjà résolu.");
         }
         incident.setStatutIncident(StatutIncident.RESOLU);
         return incidentRepository.save(incident);
@@ -64,6 +67,6 @@ public class IncidentService {
 
     private Incident trouverOuEchouer(String id) {
         return incidentRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Incident introuvable: " + id));
+                .orElseThrow(() -> new RessourceIntrouvableException("Incident introuvable: " + id));
     }
 }

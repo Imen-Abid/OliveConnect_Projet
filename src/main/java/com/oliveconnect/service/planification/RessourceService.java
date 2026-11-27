@@ -10,6 +10,7 @@ import com.oliveconnect.entity.planification.Ouvrier;
 import com.oliveconnect.entity.planification.Ressource;
 import com.oliveconnect.entity.planification.RessourceMaterielle;
 import com.oliveconnect.entity.planification.Tracteur;
+import com.oliveconnect.exception.RessourceIntrouvableException;
 import com.oliveconnect.repository.planification.BenneRepository;
 import com.oliveconnect.repository.planification.EquipementRepository;
 import com.oliveconnect.repository.planification.OuvrierRepository;
@@ -111,7 +112,7 @@ public class RessourceService {
     /** RL11 "Mettre à jour les disponibilités" -- see the class-level note on why this isn't statutRessource. */
     public Ouvrier mettreAJourDisponibiliteOuvrier(String id, boolean disponible) {
         Ouvrier ouvrier = ouvrierRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Ouvrier introuvable: " + id));
+                .orElseThrow(() -> new RessourceIntrouvableException("Ouvrier introuvable: " + id));
         ouvrier.setDisponibilite(disponible);
         return ouvrierRepository.save(ouvrier);
     }
@@ -119,7 +120,7 @@ public class RessourceService {
     /** Package-private: called by AffectationService (same domain) when a resource is reserved for, or freed from, a tournee. */
     Ressource changerStatutRessource(String id, StatutRessource nouveauStatut) {
         Ressource ressource = ressourceRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Ressource introuvable: " + id));
+                .orElseThrow(() -> new RessourceIntrouvableException("Ressource introuvable: " + id));
         ressource.setStatutRessource(nouveauStatut);
         return ressourceRepository.save(ressource);
     }

@@ -4,6 +4,10 @@ import com.oliveconnect.entity.enums.StatutAlerte;
 import com.oliveconnect.entity.enums.TypeAlerte;
 import com.oliveconnect.entity.vergers.Alerte;
 import com.oliveconnect.entity.vergers.Verger;
+import com.oliveconnect.exception.AccesRefuseException;
+import com.oliveconnect.exception.ConflitMetierException;
+import com.oliveconnect.exception.RequeteInvalideException;
+import com.oliveconnect.exception.RessourceIntrouvableException;
 import com.oliveconnect.repository.vergers.AlerteRepository;
 import com.oliveconnect.repository.vergers.VergerRepository;
 import org.springframework.data.mongodb.core.geo.GeoJsonPoint;
@@ -34,7 +38,7 @@ public class AlerteService {
     /** A07 "Signaler un problème" (pluie, ravageur, incident). */
     public Alerte signalerProbleme(String agriculteurId, String vergerId, TypeAlerte type, String description, GeoJsonPoint localisation) {
         if (type == TypeAlerte.MATURITE) {
-            throw new IllegalArgumentException("Utilisez signalerMaturite(...) pour un signalement de maturité.");
+            throw new RequeteInvalideException("Utilisez signalerMaturite(...) pour un signalement de maturité.");
         }
         return signaler(agriculteurId, vergerId, type, description, localisation);
     }
@@ -48,7 +52,7 @@ public class AlerteService {
      */
     public Alerte signalerAutomatiquement(String vergerId, TypeAlerte type, String description) {
         vergerRepository.findById(vergerId)
-                .orElseThrow(() -> new IllegalArgumentException("Verger introuvable: " + vergerId));
+                .orElseThrow(() -> new RessourceIntrouvableException("Verger introuvable: " + vergerId));
         return creerAlerte(vergerId, type, description, null);
     }
 
@@ -64,7 +68,7 @@ public class AlerteService {
     public Alerte prendreEnCharge(String id, String responsableCollecteId) {
         Alerte alerte = trouverOuEchouer(id);
         if (alerte.getStatutAlerte() != StatutAlerte.NOUVELLE) {
-            throw new IllegalStateException("Cette alerte est déjà prise en charge.");
+            throw new ConflitMetierException("Cette alerte est déjà prise en charge.");
         }
         alerte.setResponsableCollecteId(responsableCollecteId);
         alerte.setStatutAlerte(StatutAlerte.EN_COURS);
@@ -75,7 +79,7 @@ public class AlerteService {
     public Alerte cloturer(String id) {
         Alerte alerte = trouverOuEchouer(id);
         if (alerte.getStatutAlerte() != StatutAlerte.EN_COURS) {
-            throw new IllegalStateException("Cette alerte doit être prise en charge avant d'être clôturée.");
+            throw new ConflitMetierException("Cette alerte doit être prise en charge avant d'être clôturée.");
         }
         alerte.setStatutAlerte(StatutAlerte.TRAITEE);
         Alerte sauvegardee = alerteRepository.save(alerte);
@@ -89,9 +93,9 @@ public class AlerteService {
 
     private Alerte signaler(String agriculteurId, String vergerId, TypeAlerte type, String description, GeoJsonPoint localisation) {
         Verger verger = vergerRepository.findById(vergerId)
-                .orElseThrow(() -> new IllegalArgumentException("Verger introuvable: " + vergerId));
+                .orElseThrow(() -> new RessourceIntrouvableException("Verger introuvable: " + vergerId));
         if (!verger.getAgriculteurId().equals(agriculteurId)) {
-            throw new SecurityException("Ce verger n'appartient pas à cet agriculteur.");
+            throw new AccesRefuseException("Ce verger n'appartient pas à cet agriculteur.");
         }
         return creerAlerte(vergerId, type, description, localisation);
     }
@@ -110,6 +114,6 @@ public class AlerteService {
 
     private Alerte trouverOuEchouer(String id) {
         return alerteRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Alerte introuvable: " + id));
+                .orElseThrow(() -> new RessourceIntrouvableException("Alerte introuvable: " + id));
     }
 }
