@@ -3,6 +3,7 @@ package com.oliveconnect.service.utilisateurs;
 import com.oliveconnect.entity.utilisateurs.Utilisateur;
 import com.oliveconnect.exception.RessourceIntrouvableException;
 import com.oliveconnect.repository.utilisateurs.UtilisateurRepository;
+import com.oliveconnect.security.TokenRevocationRegistry;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -19,10 +20,13 @@ public class UtilisateurService {
 
     private final UtilisateurRepository utilisateurRepository;
     private final PasswordEncoder passwordEncoder;
+    private final TokenRevocationRegistry tokenRevocationRegistry;
 
-    public UtilisateurService(UtilisateurRepository utilisateurRepository, PasswordEncoder passwordEncoder) {
+    public UtilisateurService(UtilisateurRepository utilisateurRepository, PasswordEncoder passwordEncoder,
+                               TokenRevocationRegistry tokenRevocationRegistry) {
         this.utilisateurRepository = utilisateurRepository;
         this.passwordEncoder = passwordEncoder;
+        this.tokenRevocationRegistry = tokenRevocationRegistry;
     }
 
     public Optional<Utilisateur> trouverParEmail(String email) {
@@ -45,13 +49,23 @@ public class UtilisateurService {
     public Utilisateur activerCompte(String id) {
         Utilisateur utilisateur = trouverOuEchouer(id);
         utilisateur.setActif(true);
-        return utilisateurRepository.save(utilisateur);
+        Utilisateur sauvegarde = utilisateurRepository.save(utilisateur);
+        tokenRevocationRegistry.reactiver(id);
+        return sauvegarde;
     }
 
+    /**
+     * Added after a review: without TokenRevocationRegistry, a deactivated
+     * account's EXISTING token kept authenticating successfully until it
+     * naturally expired (up to 8h) -- deactivating an account is meant to
+     * take effect now, not in a few hours.
+     */
     public Utilisateur desactiverCompte(String id) {
         Utilisateur utilisateur = trouverOuEchouer(id);
         utilisateur.setActif(false);
-        return utilisateurRepository.save(utilisateur);
+        Utilisateur sauvegarde = utilisateurRepository.save(utilisateur);
+        tokenRevocationRegistry.revoquer(id);
+        return sauvegarde;
     }
 
     /** AD02 "modifier...des comptes" for the fields common to every profile. Password changes are a separate, not-yet-built flow. */

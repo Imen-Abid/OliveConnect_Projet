@@ -25,14 +25,22 @@ import java.util.List;
  * UtilisateurService.verifierIdentifiants (step 12); this filter mirrors
  * that simplicity by building the Authentication directly from the token's
  * own claims instead of re-querying Mongo on every request.
+ *
+ * The one exception: TokenRevocationRegistry (added after a review) is
+ * still checked on every request, but it's an in-memory O(1) lookup, not a
+ * database round-trip -- so the original no-DB-hit-per-request design goal
+ * holds, while a deactivated account's token stops working immediately
+ * instead of staying valid until it expires.
  */
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
+    private final TokenRevocationRegistry tokenRevocationRegistry;
 
-    public JwtAuthenticationFilter(JwtService jwtService) {
+    public JwtAuthenticationFilter(JwtService jwtService, TokenRevocationRegistry tokenRevocationRegistry) {
         this.jwtService = jwtService;
+        this.tokenRevocationRegistry = tokenRevocationRegistry;
     }
 
     @Override
@@ -45,6 +53,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 Claims claims = jwtService.validerEtExtraireClaims(token);
                 UtilisateurAuthentifie principal = new UtilisateurAuthentifie(
                         claims.get("userId", String.class), claims.getSubject(), claims.get("role", String.class));
+
+                if (tokenRevocationRegistry.estRevoque(principal.id())) {
+                    SecurityContextHolder.clearContext();
+                    filterChain.doFilter(request, response);
+                    return;
+                }
 
                 List<GrantedAuthority> authorities = List.of(new SimpleGrantedAuthority("ROLE_" + principal.role()));
                 var authentication = new UsernamePasswordAuthenticationToken(principal, null, authorities);
