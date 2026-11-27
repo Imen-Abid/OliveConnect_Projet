@@ -5,6 +5,7 @@ import com.oliveconnect.entity.utilisateurs.Utilisateur;
 import com.oliveconnect.repository.utilisateurs.RoleRepository;
 import com.oliveconnect.security.JwtService;
 import com.oliveconnect.service.utilisateurs.UtilisateurService;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -32,7 +33,7 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ConnexionReponse seConnecter(@RequestBody ConnexionDemande demande) {
+    public ConnexionReponse seConnecter(@Valid @RequestBody ConnexionDemande demande) {
         Utilisateur utilisateur = utilisateurService.verifierIdentifiants(demande.email(), demande.motDePasse())
                 .orElseThrow(IdentifiantsInvalidesException::new);
         Role role = roleRepository.findById(utilisateur.getRoleId())

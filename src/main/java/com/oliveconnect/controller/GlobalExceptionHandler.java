@@ -4,10 +4,13 @@ import com.oliveconnect.controller.auth.IdentifiantsInvalidesException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
@@ -62,6 +65,27 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(OptimisticLockingFailureException.class)
     public ResponseEntity<Map<String, Object>> conflitDeVersion(OptimisticLockingFailureException e) {
         return corps(HttpStatus.CONFLICT, "Cette ressource a été modifiée entre-temps par quelqu'un d'autre. Veuillez recharger et réessayer.");
+    }
+
+    /**
+     * Added after a review: @Valid on a request body (ConnexionDemande's
+     * @NotBlank fields, and whatever DTOs the future Controller layer adds)
+     * throws this when validation fails. Without a handler, Spring's own
+     * default would still return 400, but as a generic error body with no
+     * indication of which field was the problem -- this reports each one.
+     */
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<Map<String, Object>> validationEchouee(MethodArgumentNotValidException e) {
+        Map<String, String> erreursParChamp = new LinkedHashMap<>();
+        for (FieldError erreur : e.getBindingResult().getFieldErrors()) {
+            erreursParChamp.put(erreur.getField(), erreur.getDefaultMessage());
+        }
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of(
+                "status", HttpStatus.BAD_REQUEST.value(),
+                "error", HttpStatus.BAD_REQUEST.getReasonPhrase(),
+                "champs", erreursParChamp,
+                "timestamp", Instant.now().toString()
+        ));
     }
 
     private ResponseEntity<Map<String, Object>> corps(HttpStatus statut, String message) {
