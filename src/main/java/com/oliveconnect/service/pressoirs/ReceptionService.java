@@ -112,9 +112,17 @@ public class ReceptionService {
      * poidsBrut/poidsNet are kept as the running total across every Pesee,
      * not just the first one -- an interpretation worth being explicit
      * about, the diagram doesn't spell out the aggregation rule.
+     *
+     * responsablePressoirId added now that this is reachable through the
+     * Controller layer (step 21): every sibling write here
+     * (enregistrerQualite/refuser) already checks ownership via
+     * exigerResponsable -- this one was the odd one out, which would have
+     * let any authenticated ResponsablePressoir add a weighing to ANY
+     * pressoir's reception, not just their own.
      */
-    public Reception ajouterPesee(String receptionId, Double poidsBrut, Double poidsNet) {
+    public Reception ajouterPesee(String receptionId, String responsablePressoirId, Double poidsBrut, Double poidsNet) {
         Reception reception = trouverOuEchouer(receptionId);
+        exigerResponsable(reception, responsablePressoirId);
         reception.getPesees().add(nouvellePesee(poidsBrut, poidsNet));
         double totalBrut = reception.getPesees().stream().mapToDouble(Pesee::getPoidsBrut).sum();
         double totalNet = reception.getPesees().stream().mapToDouble(Pesee::getPoidsNet).sum();

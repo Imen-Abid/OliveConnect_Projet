@@ -53,10 +53,13 @@ class ReceptionWorkflowTest {
                         50.0, 48.0, QualiteOlives.BONNE, 1.0, 1.0, 50.0, "doublon"));
 
         // Running totals accumulate across weighings, not just reflect the latest one.
-        Reception apresPesee = receptionService.ajouterPesee(reception.getId(), 20.0, 19.0);
+        Reception apresPesee = receptionService.ajouterPesee(reception.getId(), responsableId, 20.0, 19.0);
         assertEquals(120.0, apresPesee.getPoidsBrut());
         assertEquals(114.0, apresPesee.getPoidsNet());
         assertEquals(2, apresPesee.getPesees().size());
+
+        // ajouterPesee also enforces ownership now (step 21) -- another responsable can't add a weighing to this reception.
+        assertThrows(AccesRefuseException.class, () -> receptionService.ajouterPesee(reception.getId(), "un-autre-responsable", 1.0, 1.0));
 
         // Ownership is enforced on quality-correction and refusal, same pattern as the planification layer.
         AccesRefuseException ex = assertThrows(AccesRefuseException.class, () ->
