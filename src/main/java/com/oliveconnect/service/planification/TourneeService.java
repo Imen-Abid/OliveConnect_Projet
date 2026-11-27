@@ -9,6 +9,7 @@ import com.oliveconnect.repository.planification.TourneeRepository;
 import com.oliveconnect.repository.vergers.DemandeRecolteRepository;
 import com.oliveconnect.service.vergers.NotificationService;
 import com.oliveconnect.service.vergers.VergerService;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -35,6 +36,7 @@ import java.util.stream.Collectors;
  * isn't "repository good, service bad" -- it's "reuse behaviour you'd
  * otherwise duplicate; go straight to the repository for a plain lookup."
  */
+@Slf4j
 @Service
 public class TourneeService {
 
@@ -123,6 +125,7 @@ public class TourneeService {
         tournee.setStatutTournee(StatutTournee.EN_COURS);
         Tournee sauvegardee = tourneeRepository.save(tournee);
         changerStatutVergersGroupes(tournee, StatutVerger.EN_COURS_RECOLTE);
+        log.info("Tournée {} démarrée par le chef d'équipe {}", id, chefEquipeId);
         return sauvegardee;
     }
 
@@ -153,6 +156,7 @@ public class TourneeService {
         tournee.setStatutTournee(StatutTournee.TERMINEE);
         Tournee sauvegardee = tourneeRepository.save(tournee);
         changerStatutVergersGroupes(tournee, StatutVerger.RECOLTE_TERMINEE);
+        log.info("Tournée {} clôturée par le chef d'équipe {}", id, chefEquipeId);
         return sauvegardee;
     }
 

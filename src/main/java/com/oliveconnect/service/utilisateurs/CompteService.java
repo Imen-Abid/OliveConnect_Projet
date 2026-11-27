@@ -15,6 +15,7 @@ import com.oliveconnect.repository.utilisateurs.ResponsableCollecteRepository;
 import com.oliveconnect.repository.utilisateurs.ResponsableLogistiqueRepository;
 import com.oliveconnect.repository.utilisateurs.ResponsablePressoirRepository;
 import com.oliveconnect.repository.utilisateurs.UtilisateurRepository;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -28,6 +29,7 @@ import java.time.LocalDateTime;
  * check, role lookup, common fields) lives in exactly one place instead of
  * being duplicated between the two flows.
  */
+@Slf4j
 @Service
 public class CompteService {
 
@@ -135,5 +137,6 @@ public class CompteService {
         utilisateur.setActif(true);
         utilisateur.setDateCreation(LocalDateTime.now());
         utilisateur.setRoleId(role.getId());
+        log.info("Nouveau compte créé : email={}, role={}", email, roleNom);
     }
 }

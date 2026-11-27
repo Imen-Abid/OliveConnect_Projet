@@ -12,6 +12,7 @@ import com.oliveconnect.repository.pressoirs.PressoirRepository;
 import com.oliveconnect.repository.pressoirs.ReceptionRepository;
 import com.oliveconnect.repository.vergers.DemandeRecolteRepository;
 import com.oliveconnect.service.vergers.NotificationService;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.aggregation.Aggregation;
 import org.springframework.data.mongodb.core.aggregation.AggregationResults;
@@ -35,6 +36,7 @@ import java.util.stream.Collectors;
  * support yet; adding one would mean inventing a field nobody specified, so
  * it's left undone rather than guessed at.
  */
+@Slf4j
 @Service
 public class ReceptionService {
 
@@ -95,6 +97,7 @@ public class ReceptionService {
         reception.getPesees().add(nouvellePesee(poidsBrut, poidsNet));
 
         Reception sauvegardee = receptionRepository.save(reception);
+        log.info("Réception {} confirmée au pressoir {} pour la tournée {} (poidsNet={})", sauvegardee.getId(), pressoir.getNom(), tourneeId, poidsNet);
         notifierAgriculteursDeLaTournee(tourneeId, "Réception confirmée au pressoir",
                 "Les olives de votre tournée ont été réceptionnées au pressoir \"" + pressoir.getNom() + "\".");
         return sauvegardee;
@@ -134,6 +137,7 @@ public class ReceptionService {
         exigerResponsable(reception, responsablePressoirId);
         reception.setStatutReception(StatutReception.REFUSEE);
         Reception sauvegardee = receptionRepository.save(reception);
+        log.warn("Réception {} refusée par le responsable {}", receptionId, responsablePressoirId);
         notifierAgriculteursDeLaTournee(reception.getTourneeId(), "Réception refusée au pressoir",
                 "La réception de votre tournée a été refusée au pressoir.");
         return sauvegardee;

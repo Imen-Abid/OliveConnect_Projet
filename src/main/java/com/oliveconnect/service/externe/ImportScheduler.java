@@ -1,6 +1,7 @@
 package com.oliveconnect.service.externe;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -24,6 +25,7 @@ import java.io.InputStream;
  * registered, which LocalDateTime deserialization (dateMesure below) needs;
  * a manually constructed one wouldn't have it and would fail at runtime.
  */
+@Slf4j
 @Component
 public class ImportScheduler {
 
@@ -37,26 +39,36 @@ public class ImportScheduler {
 
     @Scheduled(fixedRate = 5 * 60 * 1000, initialDelay = 10 * 1000)
     public void importerMeteo() {
-        for (MesureMeteoImportee ligne : lireFixture("data/meteo.json", MesureMeteoImportee[].class)) {
+        MesureMeteoImportee[] lignes = lireFixture("data/meteo.json", MesureMeteoImportee[].class);
+        int importees = 0;
+        for (MesureMeteoImportee ligne : lignes) {
             try {
                 importService.importerMesureMeteo(ligne);
+                importees++;
             } catch (RuntimeException e) {
-                // Non-conforme ou déjà importée : ignorée pour cette exécution. Un vrai
-                // suivi d'erreurs d'import (AD07 "Superviser les imports") est laissé à
-                // une étape future -- voir le commentaire de classe d'ImportService.
+                // Added after a review: this used to be a silent no-op, which made
+                // AD07 "Superviser les imports" unsatisfiable even at the most basic
+                // level (there was no trace anywhere of a rejected row or why).
+                log.warn("Mesure météo rejetée (source={}, date={}): {}", ligne.sourceNom(), ligne.dateMesure(), e.getMessage());
             }
         }
+        log.info("Import météo terminé: {}/{} lignes importées", importees, lignes.length);
     }
 
     @Scheduled(fixedRate = 5 * 60 * 1000, initialDelay = 15 * 1000)
     public void importerMaturite() {
-        for (MesureMaturiteImportee ligne : lireFixture("data/maturite.json", MesureMaturiteImportee[].class)) {
+        MesureMaturiteImportee[] lignes = lireFixture("data/maturite.json", MesureMaturiteImportee[].class);
+        int importees = 0;
+        for (MesureMaturiteImportee ligne : lignes) {
             try {
                 importService.importerMesureMaturite(ligne);
+                importees++;
             } catch (RuntimeException e) {
-                // Idem.
+                log.warn("Mesure de maturité rejetée (capteur={}, verger={}, date={}): {}",
+                        ligne.capteurNom(), ligne.vergerNom(), ligne.dateMesure(), e.getMessage());
             }
         }
+        log.info("Import maturité terminé: {}/{} lignes importées", importees, lignes.length);
     }
 
     private <T> T[] lireFixture(String chemin, Class<T[]> type) {

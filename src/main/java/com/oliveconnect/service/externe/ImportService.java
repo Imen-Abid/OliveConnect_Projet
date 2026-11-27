@@ -6,7 +6,6 @@ import com.oliveconnect.entity.externe.CapteurMaturite;
 import com.oliveconnect.entity.externe.MesureMaturite;
 import com.oliveconnect.entity.externe.MesureMeteo;
 import com.oliveconnect.entity.externe.ServiceMeteo;
-import com.oliveconnect.entity.vergers.Alerte;
 import com.oliveconnect.entity.vergers.Verger;
 import com.oliveconnect.repository.externe.CapteurMaturiteRepository;
 import com.oliveconnect.repository.externe.MesureMaturiteRepository;
@@ -15,19 +14,20 @@ import com.oliveconnect.repository.externe.ServiceMeteoRepository;
 import com.oliveconnect.repository.vergers.AlerteRepository;
 import com.oliveconnect.repository.vergers.VergerRepository;
 import com.oliveconnect.service.vergers.AlerteService;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-
-import java.util.List;
 
 /**
  * AD06.1/AD06.2 "Importer les données externes" + "Contrôler la conformité
  * des données". Each importerXxx method validates one record and either
  * persists it or rejects it with a clear reason. AD07 "Superviser les
- * imports" (a proper run log of successes/errors) isn't built here -- that
- * would need a new collection the diagram doesn't define, so rejections
- * are just exceptions the caller (ImportScheduler) decides what to do with,
- * not a tracked audit trail. Flagged, not silently skipped.
+ * imports" (a proper run log of successes/errors, queryable by an
+ * Administrateur) isn't built here -- that would need a new collection the
+ * diagram doesn't define. What IS here now: every rejection is logged (see
+ * ImportScheduler), which is the minimum AD07 needs to be satisfiable at
+ * all via log inspection, even without a dedicated audit collection.
  */
+@Slf4j
 @Service
 public class ImportService {
 
@@ -74,9 +74,7 @@ public class ImportService {
             throw new IllegalArgumentException("Précipitation négative invalide: " + ligne.precipitation());
         }
 
-        boolean dejaImportee = mesureMeteoRepository.findBySourceIdOrderByDateMesureDesc(source.getId()).stream()
-                .anyMatch(m -> m.getDateMesure().equals(ligne.dateMesure()));
-        if (dejaImportee) {
+        if (mesureMeteoRepository.existsBySourceIdAndDateMesure(source.getId(), ligne.dateMesure())) {
             throw new IllegalStateException("Mesure déjà importée pour cette source à cette date: " + ligne.dateMesure());
         }
 
@@ -86,7 +84,9 @@ public class ImportService {
         mesure.setHumidite(ligne.humidite());
         mesure.setPrecipitation(ligne.precipitation());
         mesure.setDateMesure(ligne.dateMesure());
-        return mesureMeteoRepository.save(mesure);
+        MesureMeteo sauvegardee = mesureMeteoRepository.save(mesure);
+        log.info("Mesure météo importée : source={}, date={}, temperature={}", source.getNom(), ligne.dateMesure(), ligne.temperature());
+        return sauvegardee;
     }
 
     /**
@@ -107,9 +107,7 @@ public class ImportService {
         Verger verger = vergerRepository.findByNom(ligne.vergerNom())
                 .orElseThrow(() -> new IllegalArgumentException("Verger inconnu: " + ligne.vergerNom()));
 
-        boolean dejaImportee = mesureMaturiteRepository.findByCapteurId(capteur.getId()).stream()
-                .anyMatch(m -> m.getDateMesure().equals(ligne.dateMesure()));
-        if (dejaImportee) {
+        if (mesureMaturiteRepository.existsByCapteurIdAndDateMesure(capteur.getId(), ligne.dateMesure())) {
             throw new IllegalStateException("Mesure déjà importée pour ce capteur à cette date: " + ligne.dateMesure());
         }
 
@@ -119,19 +117,16 @@ public class ImportService {
         mesure.setIndiceMaturite(ligne.indiceMaturite());
         mesure.setDateMesure(ligne.dateMesure());
         MesureMaturite sauvegardee = mesureMaturiteRepository.save(mesure);
+        log.info("Mesure de maturité importée : capteur={}, verger={}, indice={}", capteur.getNom(), verger.getNom(), ligne.indiceMaturite());
 
-        if (ligne.indiceMaturite() >= SEUIL_MATURITE_ALERTE && !aDejaUneAlerteMaturiteOuverte(verger.getId())) {
+        if (ligne.indiceMaturite() >= SEUIL_MATURITE_ALERTE
+                && !alerteRepository.existsByVergerIdAndTypeAlerteAndStatutAlerteNot(verger.getId(), TypeAlerte.MATURITE, StatutAlerte.TRAITEE)) {
             alerteService.signalerAutomatiquement(verger.getId(), TypeAlerte.MATURITE,
                     "Maturité optimale détectée automatiquement (indice " + ligne.indiceMaturite()
                             + ") par " + capteur.getNom() + ".");
+            log.info("Alerte MATURITE auto-générée pour le verger {} (indice {})", verger.getNom(), ligne.indiceMaturite());
         }
 
         return sauvegardee;
-    }
-
-    private boolean aDejaUneAlerteMaturiteOuverte(String vergerId) {
-        List<Alerte> alertes = alerteRepository.findByVergerId(vergerId);
-        return alertes.stream().anyMatch(a -> a.getTypeAlerte() == TypeAlerte.MATURITE
-                && a.getStatutAlerte() != StatutAlerte.TRAITEE);
     }
 }

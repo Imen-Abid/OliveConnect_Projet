@@ -5,6 +5,7 @@ import com.oliveconnect.entity.utilisateurs.Agriculteur;
 import com.oliveconnect.entity.utilisateurs.DemandeInscription;
 import com.oliveconnect.repository.utilisateurs.DemandeInscriptionRepository;
 import com.oliveconnect.repository.utilisateurs.UtilisateurRepository;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -13,6 +14,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 /** Backs the V05/A01 "demander une inscription" use case and its AD-side acceptance/refusal. */
+@Slf4j
 @Service
 public class DemandeInscriptionService {
 
@@ -83,6 +85,7 @@ public class DemandeInscriptionService {
         demande.setStatut(StatutDemandeInscription.ACCEPTEE);
         demande.setAdministrateurId(administrateurId);
         demandeInscriptionRepository.save(demande);
+        log.info("Demande d'inscription {} acceptée par l'administrateur {} -- compte Agriculteur {} créé", demandeId, administrateurId, agriculteur.getId());
 
         return agriculteur;
     }
@@ -92,7 +95,9 @@ public class DemandeInscriptionService {
         exigerEnAttente(demande);
         demande.setStatut(StatutDemandeInscription.REFUSEE);
         demande.setAdministrateurId(administrateurId);
-        return demandeInscriptionRepository.save(demande);
+        DemandeInscription sauvegardee = demandeInscriptionRepository.save(demande);
+        log.info("Demande d'inscription {} refusée par l'administrateur {}", demandeId, administrateurId);
+        return sauvegardee;
     }
 
     private DemandeInscription trouverOuEchouer(String demandeId) {

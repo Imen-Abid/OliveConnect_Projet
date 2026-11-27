@@ -7,6 +7,7 @@ import com.oliveconnect.entity.planification.Ressource;
 import com.oliveconnect.repository.planification.AffectationRepository;
 import com.oliveconnect.repository.planification.RessourceRepository;
 import com.oliveconnect.repository.planification.TourneeRepository;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,6 +22,7 @@ import java.util.List;
  * worse -- it still reads DISPONIBLE while actually committed, letting a
  * second ResponsableLogistique double-book the same tracteur.
  */
+@Slf4j
 @Service
 public class AffectationService {
 
@@ -56,6 +58,7 @@ public class AffectationService {
         Affectation sauvegardee = affectationRepository.save(affectation);
 
         ressourceService.changerStatutRessource(ressourceId, StatutRessource.RESERVEE);
+        log.info("Ressource {} affectée à la tournée {}", ressourceId, tourneeId);
         return sauvegardee;
     }
 
@@ -67,6 +70,7 @@ public class AffectationService {
         Affectation sauvegardee = affectationRepository.save(affectation);
 
         ressourceService.changerStatutRessource(affectation.getRessourceId(), StatutRessource.DISPONIBLE);
+        log.info("Affectation {} libérée (ressource {} redevenue disponible)", idAffectation, affectation.getRessourceId());
         return sauvegardee;
     }
 
