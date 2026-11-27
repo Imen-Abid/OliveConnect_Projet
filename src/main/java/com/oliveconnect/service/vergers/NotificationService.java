@@ -1,6 +1,7 @@
 package com.oliveconnect.service.vergers;
 
 import com.oliveconnect.entity.vergers.Notification;
+import com.oliveconnect.exception.AccesRefuseException;
 import com.oliveconnect.exception.RessourceIntrouvableException;
 import com.oliveconnect.repository.vergers.NotificationRepository;
 import org.springframework.stereotype.Service;
@@ -48,9 +49,17 @@ public class NotificationService {
         return notificationRepository.countByUtilisateurIdAndLuFalse(utilisateurId);
     }
 
-    public Notification marquerCommeLue(String id) {
+    /**
+     * utilisateurId added now that this is reachable through the Controller
+     * layer (step 19): without checking ownership, any authenticated user
+     * could mark anyone else's notification as read just by guessing its id.
+     */
+    public Notification marquerCommeLue(String id, String utilisateurId) {
         Notification notification = notificationRepository.findById(id)
                 .orElseThrow(() -> new RessourceIntrouvableException("Notification introuvable: " + id));
+        if (!notification.getUtilisateurId().equals(utilisateurId)) {
+            throw new AccesRefuseException("Cette notification n'appartient pas à cet utilisateur.");
+        }
         notification.setLu(true);
         return notificationRepository.save(notification);
     }

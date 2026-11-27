@@ -21,11 +21,11 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
  * UtilisateurController (hasRole('ADMINISTRATEUR') on the provisioning and
  * account-status endpoints).
  *
- * Only two things are genuinely public here: /api/auth/login (step 17) and
+ * Three things are genuinely public here: /api/auth/login (step 17),
  * POST /api/inscriptions (step 18's V05/A01 "demander une inscription" --
- * the one action a Visitor with no account at all must be able to reach).
- * Everything else, including the other /api/inscriptions/** endpoints
- * (listerEnAttente/accepter/refuser), falls through to anyRequest().authenticated()
+ * the one action a Visitor with no account at all must be able to reach),
+ * and GET /api/vergers/recherche (step 19's V03/V04 "carte publique des
+ * vergers"). Everything else falls through to anyRequest().authenticated()
  * and is further narrowed by @PreAuthorize at the method level.
  *
  * CORS isn't configured here: the frontend doesn't exist yet, so there's no
@@ -51,6 +51,7 @@ public class SecurityConfig {
                     .requestMatchers("/api/auth/**", "/actuator/health",
                             "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/inscriptions").permitAll()
+                    .requestMatchers(HttpMethod.GET, "/api/vergers/recherche").permitAll()
                     .anyRequest().authenticated())
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
             // Without this, Spring Security's default entry point for a request with
