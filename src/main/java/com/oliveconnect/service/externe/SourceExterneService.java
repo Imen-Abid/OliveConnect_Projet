@@ -9,6 +9,8 @@ import com.oliveconnect.repository.externe.ServiceMeteoRepository;
 import com.oliveconnect.repository.externe.SystemePressoirRepository;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+
 /**
  * AD05 "Gérer les référentiels" -- registering/configuring the simulated
  * external sources. Same one-service-per-hierarchy pattern as CompteService
@@ -63,5 +65,18 @@ public class SourceExterneService {
             systeme.setAdresse(adresse);
             return systemePressoirRepository.save(systeme);
         });
+    }
+
+    /** AD08 "Superviser le serveur": every configured weather source, optionally narrowed to one status. */
+    public List<ServiceMeteo> listerServicesMeteo(StatutService statut) {
+        return statut != null ? serviceMeteoRepository.findByStatut(statut) : serviceMeteoRepository.findAll();
+    }
+
+    public List<CapteurMaturite> listerCapteurs() {
+        return capteurMaturiteRepository.findAll();
+    }
+
+    public List<SystemePressoir> listerSystemesPressoir() {
+        return systemePressoirRepository.findAll();
     }
 }

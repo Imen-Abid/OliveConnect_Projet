@@ -20,6 +20,9 @@ import com.oliveconnect.service.vergers.AlerteService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+import java.util.Optional;
+
 /**
  * AD06.1/AD06.2 "Importer les données externes" + "Contrôler la conformité
  * des données". Each importerXxx method validates one record and either
@@ -133,5 +136,28 @@ public class ImportService {
         }
 
         return sauvegardee;
+    }
+
+    /** AD07 "Superviser les imports" -- a source's own reading history, newest first. */
+    public List<MesureMeteo> historiqueMeteo(String sourceId) {
+        return mesureMeteoRepository.findBySourceIdOrderByDateMesureDesc(sourceId);
+    }
+
+    public Optional<MesureMeteo> dernierMeteo(String sourceId) {
+        return mesureMeteoRepository.findFirstBySourceIdOrderByDateMesureDesc(sourceId);
+    }
+
+    /** RC07/RC08 "prioriser les vergers" need the latest maturity reading for a verger, not the raw capteur history. */
+    public Optional<MesureMaturite> derniereMaturitePourVerger(String vergerId) {
+        return mesureMaturiteRepository.findFirstByVergerIdOrderByDateMesureDesc(vergerId);
+    }
+
+    public List<MesureMaturite> historiqueMaturitePourVerger(String vergerId) {
+        return mesureMaturiteRepository.findByVergerId(vergerId);
+    }
+
+    /** Diagnostic/supervision view: every reading a given capteur has produced, regardless of verger. */
+    public List<MesureMaturite> historiqueMaturitePourCapteur(String capteurId) {
+        return mesureMaturiteRepository.findByCapteurId(capteurId);
     }
 }
