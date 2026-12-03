@@ -1,0 +1,77 @@
+<div class="module-page">
+  <div class="page-header-bar glass-panel">
+    <div class="head-title-group">
+      <div class="badge-tag"><span>ESPACE AGRICULTEUR · TABLEAU DE BORD</span></div>
+      <h2>Bonjour, {{ authService.userName() }}</h2>
+      <p class="page-subtitle">Vue en temps réel de vos vergers, demandes de récolte et notifications.</p>
+    </div>
+    <div class="head-actions">
+      <a routerLink="/agri/vergers" class="btn-secondary">Gérer mes vergers</a>
+      <a routerLink="/agri/alertes" class="btn-secondary">Signaler alerte</a>
+      <a routerLink="/agri/collectes" class="btn-primary">Déclarer une récolte</a>
+    </div>
+  </div>
+
+  @if (errorMsg()) { <div class="alert-banner error">{{ errorMsg() }}</div> }
+
+  <div class="stats-grid">
+    <div class="stat-box glass-panel">
+      <span class="s-lbl">Mes Vergers</span>
+      <span class="s-val">{{ vergers().length }}</span>
+      <span class="s-sub">Parcelles déclarées en base</span>
+    </div>
+    <div class="stat-box glass-panel">
+      <span class="s-lbl">Demandes en Attente</span>
+      <span class="s-val">{{ countDemandesByStatut('EN_ATTENTE') }}</span>
+      <span class="s-sub">En cours d'étude collecte</span>
+    </div>
+    <div class="stat-box glass-panel">
+      <span class="s-lbl">Demandes Validées</span>
+      <span class="s-val">{{ countDemandesByStatut('VALIDEE') }}</span>
+      <span class="s-sub">Prêtes pour tournée</span>
+    </div>
+    <div class="stat-box glass-panel">
+      <span class="s-lbl">Notifications Non Lues</span>
+      <span class="s-val">{{ nonLues() }}</span>
+      <span class="s-sub"><a routerLink="/notifications" style="color: #a6f376;">Consulter</a></span>
+    </div>
+  </div>
+
+  <div class="content-glass-card glass-panel">
+    <div class="card-title-row">
+      <h3>Dernières Demandes de Récolte</h3>
+      <a routerLink="/agri/collectes" class="btn-secondary btn-sm">Voir tout</a>
+    </div>
+
+    @if (demandes().length === 0) {
+      <div class="empty-state">Aucune demande de récolte enregistrée pour votre compte.</div>
+    } @else {
+      <div class="table-scroll">
+        <table class="modern-table">
+          <thead>
+            <tr>
+              <th>Réf</th>
+              <th>Date Souhaitée</th>
+              <th>Type</th>
+              <th>Quantité Estimée</th>
+              <th>Tournée</th>
+              <th>Statut</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (d of demandes().slice(0, 5); track d.id) {
+              <tr>
+                <td><span class="id-chip">{{ d.id }}</span></td>
+                <td>{{ d.dateSouhaitee }}</td>
+                <td>{{ d.typeRecolte }}</td>
+                <td><strong>{{ d.quantiteEstimee }} kg</strong></td>
+                <td>{{ d.tourneeId ? d.tourneeId : 'Non affectée' }}</td>
+                <td><span class="status-pill" [class]="d.statutRecolte.toLowerCase()">{{ d.statutRecolte }}</span></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>

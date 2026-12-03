@@ -1,0 +1,124 @@
+<div class="module-page">
+  <div class="page-header-bar glass-panel">
+    <div class="head-title-group">
+      <div class="badge-tag"><span>SOURCES EXTERNES & MESURES</span></div>
+      <h2>Sources Externes & Supervision Imports</h2>
+      <p class="page-subtitle">Services météo, capteurs de maturité, systèmes pressoirs et mesures importées en temps réel.</p>
+    </div>
+    <button (click)="chargerSources()" [disabled]="loading()" class="btn-secondary">Actualiser</button>
+  </div>
+
+  @if (errorMsg()) { <div class="alert-banner error">{{ errorMsg() }}</div> }
+
+  <div class="content-glass-card glass-panel">
+    <div class="card-title-row"><h3>Services Météorologiques ({{ meteoSources().length }})</h3></div>
+    <div class="table-scroll">
+      <table class="modern-table">
+        <thead><tr><th>ID</th><th>Nom</th><th>URL API</th><th>Format</th><th>Statut</th><th>Mesures</th></tr></thead>
+        <tbody>
+          @for (s of meteoSources(); track s.id) {
+            <tr>
+              <td><span class="id-chip">{{ s.id }}</span></td>
+              <td><strong>{{ s.nom }}</strong></td>
+              <td>{{ s.urlAPI }}</td>
+              <td>{{ s.format }}</td>
+              <td><span class="status-pill" [class]="s.statut.toLowerCase()">{{ s.statut }}</span></td>
+              <td><button (click)="inspecterMeteo(s)" class="btn-secondary btn-sm">Historique Météo</button></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="content-glass-card glass-panel">
+    <div class="card-title-row"><h3>Capteurs de Maturité ({{ capteurs().length }})</h3></div>
+    <div class="table-scroll">
+      <table class="modern-table">
+        <thead><tr><th>ID</th><th>Nom</th><th>Localisation</th><th>Format</th><th>Mesures</th></tr></thead>
+        <tbody>
+          @for (c of capteurs(); track c.id) {
+            <tr>
+              <td><span class="id-chip">{{ c.id }}</span></td>
+              <td><strong>{{ c.nom }}</strong></td>
+              <td>{{ c.localisation }}</td>
+              <td>{{ c.format }}</td>
+              <td><button (click)="inspecterCapteur(c)" class="btn-secondary btn-sm">Historique Capteur</button></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="content-glass-card glass-panel">
+    <div class="card-title-row"><h3>Systèmes Informatiques Pressoirs ({{ systemesPressoir().length }})</h3></div>
+    <div class="table-scroll">
+      <table class="modern-table">
+        <thead><tr><th>ID</th><th>Nom</th><th>Adresse</th><th>Format</th></tr></thead>
+        <tbody>
+          @for (sp of systemesPressoir(); track sp.id) {
+            <tr>
+              <td><span class="id-chip">{{ sp.id }}</span></td>
+              <td><strong>{{ sp.nom }}</strong></td>
+              <td>{{ sp.adresse }}</td>
+              <td>{{ sp.format }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  @if (selectedLabel()) {
+    <div class="content-glass-card glass-panel">
+      <div class="card-title-row">
+        <h3>Mesures — {{ selectedLabel() }}</h3>
+        @if (derniereMeteo(); as dm) {
+          <span class="status-pill actif">Dernière : {{ dm.temperature }}°C · {{ dm.humidite }}% hum · {{ dm.precipitation }} mm</span>
+        }
+      </div>
+
+      @if (mesuresMeteo().length > 0) {
+        <div class="table-scroll">
+          <table class="modern-table">
+            <thead><tr><th>ID</th><th>Date</th><th>Température</th><th>Humidité</th><th>Précipitations</th></tr></thead>
+            <tbody>
+              @for (m of mesuresMeteo(); track m.id) {
+                <tr>
+                  <td><span class="id-chip">{{ m.id }}</span></td>
+                  <td>{{ m.dateMesure | date:'dd/MM/yyyy HH:mm' }}</td>
+                  <td><strong>{{ m.temperature }} °C</strong></td>
+                  <td>{{ m.humidite }} %</td>
+                  <td>{{ m.precipitation }} mm</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+      @if (mesuresCapteur().length > 0) {
+        <div class="table-scroll">
+          <table class="modern-table">
+            <thead><tr><th>ID</th><th>Date</th><th>Verger ID</th><th>Indice Maturité</th></tr></thead>
+            <tbody>
+              @for (m of mesuresCapteur(); track m.id) {
+                <tr>
+                  <td><span class="id-chip">{{ m.id }}</span></td>
+                  <td>{{ m.dateMesure | date:'dd/MM/yyyy HH:mm' }}</td>
+                  <td><span class="id-chip">{{ m.vergerId }}</span></td>
+                  <td><strong>{{ m.indiceMaturite }} %</strong></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+      @if (mesuresMeteo().length === 0 && mesuresCapteur().length === 0) {
+        <div class="empty-state">Aucune mesure enregistrée pour cette source.</div>
+      }
+    </div>
+  }
+</div>

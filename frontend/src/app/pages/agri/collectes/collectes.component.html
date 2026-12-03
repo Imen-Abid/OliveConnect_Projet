@@ -1,0 +1,147 @@
+<div class="module-page">
+  <div class="page-header-bar glass-panel">
+    <div class="head-title-group">
+      <div class="badge-tag"><span>DEMANDES DE RÉCOLTE</span></div>
+      <h2>Mes Demandes de Collecte</h2>
+      <p class="page-subtitle">Déclarez une récolte planifiée ou urgente, modifiez ou annulez avant le démarrage de la tournée.</p>
+    </div>
+    <div class="head-actions">
+      <button (click)="charger()" [disabled]="loading()" class="btn-secondary">Actualiser</button>
+      <button (click)="showNewForm.set(!showNewForm())" class="btn-primary">
+        {{ showNewForm() ? 'Fermer' : 'Déclarer une Récolte' }}
+      </button>
+    </div>
+  </div>
+
+  @if (errorMsg()) { <div class="alert-banner error">{{ errorMsg() }}</div> }
+  @if (successMsg()) { <div class="alert-banner success">{{ successMsg() }}</div> }
+
+  @if (showNewForm()) {
+    <div class="content-glass-card glass-panel">
+      <div class="card-title-row"><h3>Nouvelle Demande de Récolte</h3></div>
+      <form (ngSubmit)="declarer()" class="form-grid">
+        <div class="field-group">
+          <label>Verger *</label>
+          <select [(ngModel)]="vergerId" name="vergerId" required>
+            @for (v of vergers(); track v.id) {
+              <option [value]="v.id">{{ v.nom }} ({{ v.superficie }} ha)</option>
+            }
+          </select>
+        </div>
+        <div class="field-group">
+          <label>Type de Récolte *</label>
+          <select [(ngModel)]="typeRecolte" name="typeRecolte" required>
+            <option value="PLANIFIEE">PLANIFIEE</option>
+            <option value="URGENTE">URGENTE</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label>Date Souhaitée *</label>
+          <input type="date" [(ngModel)]="dateSouhaitee" name="dateSouhaitee" required />
+        </div>
+        <div class="field-group">
+          <label>Quantité Estimée (kg) *</label>
+          <input type="number" min="1" [(ngModel)]="quantiteEstimee" name="quantiteEstimee" required />
+        </div>
+        <div class="field-group full-width">
+          <label>Commentaire</label>
+          <textarea [(ngModel)]="commentaire" name="commentaire" rows="2"></textarea>
+        </div>
+        <div class="field-group full-width" style="flex-direction: row; justify-content: flex-end;">
+          <button type="submit" [disabled]="saving()" class="btn-primary">
+            {{ saving() ? 'Envoi...' : 'Soumettre la demande' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  }
+
+  @if (editingDemande(); as ed) {
+    <div class="content-glass-card glass-panel">
+      <div class="card-title-row">
+        <h3>Modifier la Demande <span class="id-chip">{{ ed.id }}</span></h3>
+        <button (click)="editingDemande.set(null)" class="btn-secondary btn-sm">Fermer</button>
+      </div>
+      <form (ngSubmit)="sauvegarderModification()" class="form-grid">
+        <div class="field-group">
+          <label>Nouvelle Date Souhaitée</label>
+          <input type="date" [(ngModel)]="editDateSouhaitee" name="editDate" required />
+        </div>
+        <div class="field-group">
+          <label>Nouvelle Quantité Estimée (kg)</label>
+          <input type="number" min="1" [(ngModel)]="editQuantite" name="editQte" required />
+        </div>
+        <div class="field-group full-width">
+          <label>Commentaire</label>
+          <input type="text" [(ngModel)]="editCommentaire" name="editComm" />
+        </div>
+        <div class="field-group full-width" style="flex-direction: row; justify-content: flex-end;">
+          <button type="submit" [disabled]="saving()" class="btn-primary">Enregistrer</button>
+        </div>
+      </form>
+    </div>
+  }
+
+  <div class="content-glass-card glass-panel">
+    <div class="card-title-row">
+      <h3>Liste de mes demandes ({{ demandesFiltrees().length }})</h3>
+      <div class="row-actions">
+        <input type="text" [(ngModel)]="searchQuery" name="searchQ" placeholder="Rechercher verger / ID..." style="background:rgba(0,0,0,0.35); color:#fff; border:1px solid rgba(255,255,255,0.15); padding:7px 12px; border-radius:10px;" />
+        <select [(ngModel)]="filtreType" name="filtreType" style="background:rgba(0,0,0,0.4); color:#fff; border:1px solid rgba(255,255,255,0.2); padding:7px 12px; border-radius:10px;">
+          <option value="TOUS">Tous types</option>
+          <option value="PLANIFIEE">PLANIFIEE</option>
+          <option value="URGENTE">URGENTE</option>
+        </select>
+        <select [(ngModel)]="filtreStatut" name="filtreStatut" style="background:rgba(0,0,0,0.4); color:#fff; border:1px solid rgba(255,255,255,0.2); padding:7px 12px; border-radius:10px;">
+          <option value="TOUS">Tous statuts</option>
+          <option value="EN_ATTENTE">EN_ATTENTE</option>
+          <option value="VALIDEE">VALIDEE</option>
+          <option value="REFUSEE">REFUSEE</option>
+          <option value="ANNULEE">ANNULEE</option>
+        </select>
+      </div>
+    </div>
+
+    @if (demandesFiltrees().length === 0) {
+      <div class="empty-state">Aucune demande correspondant à ce filtre.</div>
+    } @else {
+      <div class="table-scroll">
+        <table class="modern-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Verger</th>
+              <th>Type</th>
+              <th>Date Souhaitée</th>
+              <th>Quantité</th>
+              <th>Tournée</th>
+              <th>Statut</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (d of demandesFiltrees(); track d.id) {
+              <tr>
+                <td><span class="id-chip">{{ d.id }}</span></td>
+                <td><strong>{{ nomVerger(d.vergerId) }}</strong></td>
+                <td>{{ d.typeRecolte }}</td>
+                <td>{{ d.dateSouhaitee }}</td>
+                <td>{{ d.quantiteEstimee }} kg</td>
+                <td>{{ d.tourneeId || '—' }}</td>
+                <td><span class="status-pill" [class]="d.statutRecolte.toLowerCase()">{{ d.statutRecolte }}</span></td>
+                <td>
+                  <div class="row-actions">
+                    @if (d.statutRecolte !== 'ANNULEE' && d.statutRecolte !== 'REFUSEE') {
+                      <button (click)="ouvrirModification(d)" class="btn-secondary btn-sm">Modifier</button>
+                      <button (click)="annuler(d)" class="btn-danger btn-sm">Annuler</button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>

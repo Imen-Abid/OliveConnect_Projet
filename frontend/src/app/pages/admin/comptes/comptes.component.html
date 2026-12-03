@@ -1,0 +1,87 @@
+<div class="module-page">
+  <div class="page-header-bar glass-panel">
+    <div class="head-title-group">
+      <div class="badge-tag"><span>COMPTES UTILISATEURS</span></div>
+      <h2>Provisioning & Statut des Comptes</h2>
+      <p class="page-subtitle">Créez des comptes pour les 6 profils métier et activez/désactivez des comptes (avec révocation immédiate du JWT).</p>
+    </div>
+  </div>
+
+  @if (errorMsg()) { <div class="alert-banner error">{{ errorMsg() }}</div> }
+  @if (successMsg()) { <div class="alert-banner success">{{ successMsg() }}</div> }
+
+  <div class="content-glass-card glass-panel">
+    <div class="card-title-row"><h3>Créer un Compte Utilisateur</h3></div>
+    <form (ngSubmit)="creerCompte()" class="form-grid">
+      <div class="field-group">
+        <label>Profil / Rôle *</label>
+        <select [(ngModel)]="roleSelectionne" (ngModelChange)="onRoleChange($event)" name="roleSel" required>
+          <option value="AGRICULTEUR">AGRICULTEUR</option>
+          <option value="CHEF_EQUIPE">CHEF_EQUIPE</option>
+          <option value="RESPONSABLE_COLLECTE">RESPONSABLE_COLLECTE</option>
+          <option value="RESPONSABLE_LOGISTIQUE">RESPONSABLE_LOGISTIQUE</option>
+          <option value="RESPONSABLE_PRESSOIR">RESPONSABLE_PRESSOIR</option>
+          <option value="ADMINISTRATEUR">ADMINISTRATEUR</option>
+        </select>
+      </div>
+      <div class="field-group"><label>Nom *</label><input [(ngModel)]="nom" name="nom" required /></div>
+      <div class="field-group"><label>Prénom *</label><input [(ngModel)]="prenom" name="prenom" required /></div>
+      <div class="field-group"><label>Email *</label><input type="email" [(ngModel)]="email" name="email" required /></div>
+      <div class="field-group"><label>Téléphone *</label><input [(ngModel)]="telephone" name="telephone" required /></div>
+      <div class="field-group"><label>Mot de passe * (min. 8 car.)</label><input type="password" minlength="8" [(ngModel)]="motDePasse" name="mdp" required /></div>
+
+      <div class="field-group">
+        <label>Numéro Adhérent (généré selon rôle)</label>
+        <div style="display:flex; gap:8px;">
+          <input [(ngModel)]="numeroAdherent" name="numAdh" placeholder="AGR-2026-..." style="flex:1;" />
+          <button type="button" (click)="regenererNumeroAdherent()" class="btn-secondary btn-sm">Régénérer</button>
+        </div>
+      </div>
+
+      @if (roleSelectionne === 'AGRICULTEUR') {
+        <div class="field-group"><label>Adresse</label><input [(ngModel)]="adresse" name="adr" /></div>
+      }
+      @if (roleSelectionne === 'CHEF_EQUIPE') {
+        <div class="field-group"><label>Matricule *</label><input [(ngModel)]="matricule" name="mat" placeholder="CHEF-..." required /></div>
+      }
+
+      <div class="field-group full-width" style="flex-direction:row; justify-content:flex-end;">
+        <button type="submit" [disabled]="saving()" class="btn-primary">
+          {{ saving() ? 'Création...' : 'Créer le compte' }}
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <div class="content-glass-card glass-panel">
+    <div class="card-title-row"><h3>Activer / Désactiver par ID Utilisateur</h3></div>
+    <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+      <input [(ngModel)]="compteIdGestion" name="cid" placeholder="Identifiant utilisateur" style="background:rgba(0,0,0,0.35); color:#fff; border:1px solid rgba(255,255,255,0.15); padding:9px 14px; border-radius:12px; min-width:280px;" />
+      <button (click)="activer(compteIdGestion)" [disabled]="!compteIdGestion" class="btn-primary btn-sm">Activer</button>
+      <button (click)="desactiver(compteIdGestion)" [disabled]="!compteIdGestion" class="btn-danger btn-sm">Désactiver</button>
+    </div>
+
+    <div class="table-scroll" style="margin-top:12px;">
+      <table class="modern-table">
+        <thead><tr><th>ID</th><th>Nom</th><th>Email</th><th>Rôle</th><th>Actif</th><th>Actions</th></tr></thead>
+        <tbody>
+          @for (c of comptesSession(); track c.id) {
+            <tr>
+              <td><span class="id-chip">{{ c.id }}</span></td>
+              <td><strong>{{ c.prenom }} {{ c.nom }}</strong></td>
+              <td>{{ c.email }}</td>
+              <td>{{ c.role }}</td>
+              <td><span class="status-pill" [class]="c.actif ? 'actif' : 'inactif'">{{ c.actif ? 'ACTIF' : 'INACTIF' }}</span></td>
+              <td>
+                <div class="row-actions">
+                  <button (click)="activer(c.id)" class="btn-secondary btn-sm">Activer</button>
+                  <button (click)="desactiver(c.id)" class="btn-danger btn-sm">Désactiver</button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

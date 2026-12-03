@@ -1,0 +1,48 @@
+<div class="module-page">
+  <div class="page-header-bar glass-panel">
+    <div class="head-title-group">
+      <div class="badge-tag"><span>LOGISTIQUE · INCIDENTS</span></div>
+      <h2>Incidents Terrain Ouverts</h2>
+      <p class="page-subtitle">Traitez et clôturez les incidents matériels ou terrain signalés par les chefs d'équipe.</p>
+    </div>
+    <div class="head-actions">
+      <input type="text" [(ngModel)]="searchText" name="searchText" placeholder="Rechercher incident..." style="background: rgba(0,0,0,0.4); color:#fff; border:1px solid rgba(255,255,255,0.2); padding:9px 14px; border-radius:12px;" />
+      <select [(ngModel)]="filtreGravite" name="filtreGravite" style="background: rgba(0,0,0,0.4); color:#fff; border:1px solid rgba(255,255,255,0.2); padding:9px 14px; border-radius:12px;">
+        <option value="TOUS">Toutes gravités</option>
+        <option value="FAIBLE">FAIBLE</option>
+        <option value="MOYENNE">MOYENNE</option>
+        <option value="ELEVEE">ELEVEE</option>
+        <option value="CRITIQUE">CRITIQUE</option>
+      </select>
+      <button (click)="charger()" [disabled]="loading()" class="btn-secondary">Actualiser</button>
+    </div>
+  </div>
+
+  @if (errorMsg()) { <div class="alert-banner error">{{ errorMsg() }}</div> }
+  @if (successMsg()) { <div class="alert-banner success">{{ successMsg() }}</div> }
+
+  <div class="content-glass-card glass-panel">
+    @if (filteredIncidents().length === 0) {
+      <div class="empty-state">Aucun incident ouvert actuellement.</div>
+    } @else {
+      <div class="table-scroll">
+        <table class="modern-table">
+          <thead><tr><th>ID</th><th>Tournée ID</th><th>Description</th><th>Gravité</th><th>Date</th><th>Statut</th><th>Action</th></tr></thead>
+          <tbody>
+            @for (i of filteredIncidents(); track i.id) {
+              <tr>
+                <td><span class="id-chip">{{ i.id }}</span></td>
+                <td><span class="id-chip">{{ i.tourneeId }}</span></td>
+                <td><strong>{{ i.description }}</strong></td>
+                <td>{{ i.gravite }}</td>
+                <td>{{ i.dateIncident | date:'dd/MM/yyyy HH:mm' }}</td>
+                <td><span class="status-pill" [class]="i.statutIncident.toLowerCase()">{{ i.statutIncident }}</span></td>
+                <td><button (click)="resoudre(i)" class="btn-primary btn-sm">Résoudre</button></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>

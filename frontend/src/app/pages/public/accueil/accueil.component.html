@@ -1,0 +1,88 @@
+<div class="module-page">
+  <div class="page-header-bar glass-panel">
+    <div class="head-title-group">
+      <div class="badge-tag">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/>
+          <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>
+        </svg>
+        <span>PORTAIL PUBLIC</span>
+      </div>
+      <h2>OliveConnect — Coopérative Oléicole de Sfax</h2>
+      <p class="page-subtitle">Coordination centrale de la récolte, logistique des tournées et trituration des olives.</p>
+    </div>
+
+    <div class="head-actions">
+      @if (authService.isAuthenticated()) {
+        <a [routerLink]="authService.getDefaultRouteForRole()" class="btn-primary">
+          Accéder à mon espace ({{ authService.userRole() }})
+        </a>
+      } @else {
+        <a routerLink="/carte" class="btn-secondary">Consulter la carte publique</a>
+        <a routerLink="/inscription" class="btn-secondary">Demander mon adhésion</a>
+        <a routerLink="/login" class="btn-primary">Se connecter</a>
+      }
+    </div>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-box glass-panel">
+      <span class="s-lbl">Serveur Coopérative</span>
+      <span class="s-val">
+        @switch (backendStatus()) {
+          @case ('up') { Connectée }
+          @case ('down') { Hors ligne }
+          @default { Vérification... }
+        }
+      </span>
+      <span class="s-sub">État du serveur en direct</span>
+    </div>
+
+    <div class="stat-box glass-panel">
+      <span class="s-lbl">Vergers Visibles (Rayon 250 km)</span>
+      <span class="s-val">{{ publicVergersCount() ?? '—' }}</span>
+      <span class="s-sub">Données en temps réel</span>
+    </div>
+
+    <div class="stat-box glass-panel">
+      <span class="s-lbl">Acteurs de la Filière</span>
+      <span class="s-val">6 Profils</span>
+      <span class="s-sub">Agriculteur, Collecte, Chef d'équipe, Logistique, Pressoir, Admin</span>
+    </div>
+  </div>
+
+  <div class="content-glass-card glass-panel">
+    <div class="card-title-row">
+      <h3>Services & Accès Publics</h3>
+      <span class="status-pill" [class]="backendStatus() === 'up' ? 'up' : 'down'">
+        {{ backendStatus() === 'up' ? 'Serveur Opérationnel' : 'Serveur Injoignable' }}
+      </span>
+    </div>
+
+    <div class="form-grid">
+      <div class="stat-box glass-panel">
+        <span class="s-lbl">Carte Publique</span>
+        <p class="page-subtitle">Recherche géographique des vergers par coordonnées GPS et rayon kilométrique.</p>
+        <div style="margin-top: 10px;">
+          <a routerLink="/carte" class="btn-secondary btn-sm">Ouvrir la recherche</a>
+        </div>
+      </div>
+
+      <div class="stat-box glass-panel">
+        <span class="s-lbl">Demande d'Inscription</span>
+        <p class="page-subtitle">Soumettez votre dossier d'adhésion en ligne pour validation par l'administrateur.</p>
+        <div style="margin-top: 10px;">
+          <a routerLink="/inscription" class="btn-secondary btn-sm">Déposer une demande</a>
+        </div>
+      </div>
+
+      <div class="stat-box glass-panel">
+        <span class="s-lbl">Espace Professionnel</span>
+        <p class="page-subtitle">Connectez-vous avec votre compte ou utilisez un profil de test pour tester tous les workflows.</p>
+        <div style="margin-top: 10px;">
+          <a routerLink="/login" class="btn-primary btn-sm">Page de connexion</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,57 @@
+<div class="module-page">
+  <div class="page-header-bar glass-panel">
+    <div class="head-title-group">
+      <div class="badge-tag"><span>NOTIFICATIONS</span></div>
+      <h2>Centre de Notifications</h2>
+      <p class="page-subtitle">Notifications générées automatiquement par les événements métier (validations, alertes, tournées).</p>
+    </div>
+    <div class="head-actions">
+      <button (click)="changerFiltre('TOUTES')" [class]="filtre() === 'TOUTES' ? 'btn-primary' : 'btn-secondary'">Toutes</button>
+      <button (click)="changerFiltre('NON_LUES')" [class]="filtre() === 'NON_LUES' ? 'btn-primary' : 'btn-secondary'">
+        Non lues ({{ nonLuesCount() }})
+      </button>
+      <button (click)="charger()" [disabled]="loading()" class="btn-secondary">Actualiser</button>
+    </div>
+  </div>
+
+  @if (errorMsg()) { <div class="alert-banner error">{{ errorMsg() }}</div> }
+
+  <div class="content-glass-card glass-panel">
+    @if (notifications().length === 0) {
+      <div class="empty-state">Aucune notification pour le moment.</div>
+    } @else {
+      <div class="table-scroll">
+        <table class="modern-table">
+          <thead>
+            <tr>
+              <th>Titre</th>
+              <th>Message</th>
+              <th>Date</th>
+              <th>Statut</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (n of notifications(); track n.id) {
+              <tr>
+                <td><strong>{{ n.titre }}</strong></td>
+                <td>{{ n.message }}</td>
+                <td>{{ n.dateEnvoi | date:'dd/MM/yyyy HH:mm' }}</td>
+                <td>
+                  <span class="status-pill" [class]="n.lu ? 'validee' : 'en_attente'">
+                    {{ n.lu ? 'Lue' : 'Non lue' }}
+                  </span>
+                </td>
+                <td>
+                  @if (!n.lu) {
+                    <button (click)="marquerLue(n)" class="btn-secondary btn-sm">Marquer lue</button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>

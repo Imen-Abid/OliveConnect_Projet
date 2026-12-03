@@ -1,0 +1,175 @@
+<div class="module-page">
+  <div class="page-header-bar glass-panel">
+    <div class="head-title-group">
+      <div class="badge-tag"><span>RÉCEPTIONS & PESÉES</span></div>
+      <h2>Réceptions, Pesées & Contrôle Qualité</h2>
+      <p class="page-subtitle">Pressoir associé : <strong>{{ pressoir()?.nom }}</strong> — Confirmez les livraisons et ajoutez les pesées.</p>
+    </div>
+    <div class="head-actions">
+      <input type="text" [(ngModel)]="searchText" name="searchText" placeholder="Rechercher ID ou tournée..." style="background: rgba(0,0,0,0.4); color:#fff; border:1px solid rgba(255,255,255,0.2); padding:9px 14px; border-radius:12px;" />
+      <select [(ngModel)]="filtreStatut" name="filtreStatut" style="background: rgba(0,0,0,0.4); color:#fff; border:1px solid rgba(255,255,255,0.2); padding:9px 14px; border-radius:12px;">
+        <option value="TOUS">Tous statuts</option>
+        <option value="CONFIRMEE">CONFIRMEE</option>
+        <option value="REFUSEE">REFUSEE</option>
+      </select>
+      <select [(ngModel)]="filtreQualite" name="filtreQualite" style="background: rgba(0,0,0,0.4); color:#fff; border:1px solid rgba(255,255,255,0.2); padding:9px 14px; border-radius:12px;">
+        <option value="TOUS">Toutes qualités</option>
+        <option value="BONNE">BONNE</option>
+        <option value="MOYENNE">MOYENNE</option>
+        <option value="INSUFFISANTE">INSUFFISANTE</option>
+      </select>
+      <button (click)="exporterReceptionsCsv()" class="btn-secondary">Export CSV</button>
+      <button (click)="charger()" [disabled]="loading()" class="btn-secondary">Actualiser</button>
+      <button (click)="showNewForm.set(!showNewForm())" class="btn-primary">
+        {{ showNewForm() ? 'Fermer' : 'Confirmer une Réception' }}
+      </button>
+    </div>
+  </div>
+
+  @if (errorMsg()) { <div class="alert-banner error">{{ errorMsg() }}</div> }
+  @if (successMsg()) { <div class="alert-banner success">{{ successMsg() }}</div> }
+
+  @if (showNewForm()) {
+    <div class="content-glass-card glass-panel">
+      <div class="card-title-row"><h3>Confirmer Réception d'une Tournée</h3></div>
+      <form (ngSubmit)="confirmerReception()" class="form-grid">
+        <div class="field-group">
+          <label>Tournée ID *</label>
+          <input [(ngModel)]="tourneeId" name="tourneeId" placeholder="ID de la tournée TERMINEE" required />
+        </div>
+        <div class="field-group">
+          <label>Poids Brut (kg) *</label>
+          <input type="number" min="1" [(ngModel)]="poidsBrut" name="poidsBrut" required />
+        </div>
+        <div class="field-group">
+          <label>Poids Net (kg) *</label>
+          <input type="number" min="1" [(ngModel)]="poidsNet" name="poidsNet" required />
+        </div>
+        <div class="field-group">
+          <label>Qualité Globale *</label>
+          <select [(ngModel)]="qualiteGlobale" name="qualiteGlobale" required>
+            <option value="BONNE">BONNE</option>
+            <option value="MOYENNE">MOYENNE</option>
+            <option value="INSUFFISANTE">INSUFFISANTE</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label>Taux Olives Abîmées (%)</label>
+          <input type="number" step="0.1" min="0" [(ngModel)]="tauxOlivesAbimees" name="abimees" />
+        </div>
+        <div class="field-group">
+          <label>Taux Impuretés (%)</label>
+          <input type="number" step="0.1" min="0" [(ngModel)]="tauxImpuretes" name="impuretes" />
+        </div>
+        <div class="field-group">
+          <label>Indice Maturité</label>
+          <input type="number" min="0" [(ngModel)]="indiceMaturite" name="maturite" />
+        </div>
+        <div class="field-group">
+          <label>Observation</label>
+          <input type="text" [(ngModel)]="observation" name="observation" placeholder="Lot conforme" />
+        </div>
+        <div class="field-group full-width" style="flex-direction:row; justify-content:flex-end;">
+          <button type="submit" class="btn-primary">Confirmer la Réception</button>
+        </div>
+      </form>
+    </div>
+  }
+
+  <div class="content-glass-card glass-panel">
+    <div class="card-title-row"><h3>Historique des Réceptions ({{ filteredHistorique().length }})</h3></div>
+    @if (filteredHistorique().length === 0) {
+      <div class="empty-state">Aucune réception enregistrée pour ce pressoir.</div>
+    } @else {
+      <div class="table-scroll">
+        <table class="modern-table">
+          <thead><tr><th>ID</th><th>Date</th><th>Tournée</th><th>Brut / Net</th><th>Qualité</th><th>Pesées</th><th>Statut</th><th>Actions</th></tr></thead>
+          <tbody>
+            @for (r of filteredHistorique(); track r.id) {
+              <tr>
+                <td><span class="id-chip">{{ r.id }}</span></td>
+                <td>{{ r.dateReception | date:'dd/MM/yyyy HH:mm' }}</td>
+                <td><span class="id-chip">{{ r.tourneeId }}</span></td>
+                <td>{{ r.poidsBrut }} / <strong>{{ r.poidsNet }} kg</strong></td>
+                <td><span class="status-pill" [class]="r.qualiteGlobale.toLowerCase()">{{ r.qualiteGlobale }}</span></td>
+                <td>{{ r.pesees.length || 0 }}</td>
+                <td><span class="status-pill" [class]="r.statutReception.toLowerCase()">{{ r.statutReception }}</span></td>
+                <td>
+                  <div class="row-actions">
+                    <button (click)="selectionner(r)" class="btn-secondary btn-sm">Pesées & Qualité</button>
+                    <button (click)="exporterBonReceptionPdf(r)" class="btn-secondary btn-sm">Bon PDF</button>
+                    @if (r.statutReception !== 'REFUSEE') {
+                      <button (click)="refuser(r)" class="btn-danger btn-sm">Refuser</button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+
+  @if (selectedReception(); as sr) {
+    <div class="content-glass-card glass-panel">
+      <div class="card-title-row">
+        <h3>Détail Réception <span class="id-chip">{{ sr.id }}</span></h3>
+        <button (click)="selectedReception.set(null)" class="btn-secondary btn-sm">Fermer</button>
+      </div>
+
+      <div class="form-grid">
+        <form (ngSubmit)="ajouterPesee(sr)" class="stat-box glass-panel">
+          <span class="s-lbl">Ajouter une Pesée Imbriquée (POST /pesees)</span>
+          <div class="field-group" style="margin-top:8px;">
+            <label>Poids Brut (kg)</label>
+            <input type="number" min="1" [(ngModel)]="addPeseeBrut" name="apb" required />
+          </div>
+          <div class="field-group">
+            <label>Poids Net (kg)</label>
+            <input type="number" min="1" [(ngModel)]="addPeseeNet" name="apn" required />
+          </div>
+          <button type="submit" class="btn-primary btn-sm" style="margin-top:8px;">Ajouter Pesée</button>
+        </form>
+
+        <form (ngSubmit)="majQualite(sr)" class="stat-box glass-panel">
+          <span class="s-lbl">Mettre à jour Qualité (PUT /qualite)</span>
+          <div class="field-group" style="margin-top:8px;">
+            <label>Qualité Globale</label>
+            <select [(ngModel)]="editQualite" name="eq">
+              <option value="BONNE">BONNE</option>
+              <option value="MOYENNE">MOYENNE</option>
+              <option value="INSUFFISANTE">INSUFFISANTE</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label>Abîmées (%) / Impuretés (%)</label>
+            <div style="display:flex; gap:8px;">
+              <input type="number" step="0.1" min="0" [(ngModel)]="editAbimees" name="ea" style="flex:1;" />
+              <input type="number" step="0.1" min="0" [(ngModel)]="editImpuretes" name="ei" style="flex:1;" />
+            </div>
+          </div>
+          <button type="submit" class="btn-secondary btn-sm" style="margin-top:8px;">Enregistrer Qualité</button>
+        </form>
+      </div>
+
+      @if (sr.pesees.length > 0) {
+        <div class="table-scroll">
+          <table class="modern-table">
+            <thead><tr><th>ID Pesée</th><th>Date</th><th>Poids Brut</th><th>Poids Net</th></tr></thead>
+            <tbody>
+              @for (p of sr.pesees; track p.id) {
+                <tr>
+                  <td><span class="id-chip">{{ p.id }}</span></td>
+                  <td>{{ p.datePesee | date:'dd/MM/yyyy HH:mm' }}</td>
+                  <td>{{ p.poidsBrut }} kg</td>
+                  <td><strong>{{ p.poidsNet }} kg</strong></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  }
+</div>

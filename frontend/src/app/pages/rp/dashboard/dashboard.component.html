@@ -1,0 +1,64 @@
+<div class="module-page">
+  <div class="page-header-bar glass-panel">
+    <div class="head-title-group">
+      <div class="badge-tag"><span>MON PRESSOIR</span></div>
+      <h2>{{ pressoir()?.nom || 'Gestion du Pressoir' }}</h2>
+      <p class="page-subtitle">Pilotez la capacité journalière, le statut du pressoir et suivez les indicateurs d'extraction.</p>
+    </div>
+    <div class="head-actions">
+      <button (click)="charger()" [disabled]="loading()" class="btn-secondary">Actualiser</button>
+      <a routerLink="/rp/receptions" class="btn-primary">Gérer les Réceptions & Pesées</a>
+    </div>
+  </div>
+
+  @if (errorMsg()) { <div class="alert-banner error">{{ errorMsg() }}</div> }
+  @if (successMsg()) { <div class="alert-banner success">{{ successMsg() }}</div> }
+
+  @if (pressoir(); as p) {
+    <div class="stats-grid">
+      <div class="stat-box glass-panel">
+        <span class="s-lbl">Capacité Totale</span>
+        <span class="s-val">{{ p.capaciteTotale }} kg</span>
+        <span class="s-sub">{{ p.location }} · {{ p.adresse }}</span>
+      </div>
+      <div class="stat-box glass-panel">
+        <span class="s-lbl">Statut Actuel</span>
+        <span class="s-val" style="font-size:1.3rem;">{{ p.statutPressoir }}</span>
+        <span class="s-sub">ID : <span class="id-chip">{{ p.id }}</span></span>
+      </div>
+      <div class="stat-box glass-panel">
+        <span class="s-lbl">Réceptions Enregistrées</span>
+        <span class="s-val">{{ perf()?.nombreReceptions ?? 0 }}</span>
+        <span class="s-sub">Calculé en temps réel</span>
+      </div>
+      <div class="stat-box glass-panel">
+        <span class="s-lbl">Quantité Totale Reçue</span>
+        <span class="s-val">{{ perf()?.quantiteTotale ?? 0 }} kg</span>
+        <span class="s-sub">Qualité moy. : {{ (perf()?.qualiteMoyenne ?? 0) | number:'1.1-2' }}</span>
+      </div>
+    </div>
+
+    <div class="content-glass-card glass-panel">
+      <div class="card-title-row"><h3>Actualiser Capacité & Statut</h3></div>
+      <form (ngSubmit)="actualiserCapacite()" class="form-grid" style="align-items: end;">
+        <div class="field-group">
+          <label>Nouvelle Capacité Totale (kg)</label>
+          <input type="number" min="1" [(ngModel)]="nouvelleCapaciteTotale" name="cap" required />
+        </div>
+        <div class="field-group">
+          <label>Nouveau Statut</label>
+          <select [(ngModel)]="nouveauStatut" name="stat" required>
+            <option value="DISPONIBLE">DISPONIBLE</option>
+            <option value="OCCUPE">OCCUPE</option>
+            <option value="INDISPONIBLE">INDISPONIBLE</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <button type="submit" [disabled]="saving()" class="btn-primary">
+            {{ saving() ? 'Mise à jour...' : 'Mettre à jour' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  }
+</div>

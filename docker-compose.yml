@@ -9,7 +9,14 @@ services:
   mongo:
     image: mongo:7
     restart: unless-stopped
-    command: ["--replSet", "rs0", "--bind_ip_all"]
+    entrypoint:
+      - bash
+      - -c
+      - >
+        openssl rand -base64 756 > /tmp/keyfile &&
+        chmod 400 /tmp/keyfile &&
+        chown 999:999 /tmp/keyfile &&
+        exec docker-entrypoint.sh mongod --replSet rs0 --bind_ip_all --keyFile /tmp/keyfile
     environment:
       MONGO_INITDB_ROOT_USERNAME: oliveconnect
       MONGO_INITDB_ROOT_PASSWORD: oliveconnect

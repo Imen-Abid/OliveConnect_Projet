@@ -1,0 +1,47 @@
+<div class="module-page">
+  <div class="page-header-bar glass-panel">
+    <div class="head-title-group">
+      <div class="badge-tag"><span>ADMIN · DEMANDES D'INSCRIPTION</span></div>
+      <h2>Instruction des Demandes d'Adhésion</h2>
+      <p class="page-subtitle">L'acceptation crée automatiquement le compte <code>AGRICULTEUR</code> dans le système avec son numéro d'adhérent.</p>
+    </div>
+    <div class="head-actions">
+      <input type="text" [(ngModel)]="searchText" name="searchText" placeholder="Rechercher nom, email..." style="background: rgba(0,0,0,0.4); color:#fff; border:1px solid rgba(255,255,255,0.2); padding:9px 14px; border-radius:12px;" />
+      <button (click)="charger()" [disabled]="loading()" class="btn-secondary">Actualiser</button>
+    </div>
+  </div>
+
+  @if (errorMsg()) { <div class="alert-banner error">{{ errorMsg() }}</div> }
+  @if (successMsg()) { <div class="alert-banner success">{{ successMsg() }}</div> }
+
+  <div class="content-glass-card glass-panel">
+    @if (filteredDemandes().length === 0) {
+      <div class="empty-state">Aucune demande d'inscription en attente.</div>
+    } @else {
+      <div class="table-scroll">
+        <table class="modern-table">
+          <thead><tr><th>ID</th><th>Nom & Prénom</th><th>Email</th><th>Téléphone</th><th>Adresse</th><th>Commentaire</th><th>Statut</th><th>Actions</th></tr></thead>
+          <tbody>
+            @for (d of filteredDemandes(); track d.id) {
+              <tr>
+                <td><span class="id-chip">{{ d.id }}</span></td>
+                <td><strong class="copyable">{{ d.prenom }} {{ d.nom }}</strong></td>
+                <td>{{ d.email }}</td>
+                <td>{{ d.telephone }}</td>
+                <td>{{ d.adresse }}</td>
+                <td>{{ d.commentaire || '—' }}</td>
+                <td><span class="status-pill en_attente">{{ d.statut }}</span></td>
+                <td>
+                  <div class="row-actions">
+                    <button (click)="accepter(d)" class="btn-primary btn-sm">Accepter</button>
+                    <button (click)="refuser(d)" class="btn-danger btn-sm">Refuser</button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>

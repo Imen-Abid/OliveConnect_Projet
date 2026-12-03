@@ -1,0 +1,101 @@
+<div class="module-page">
+  <div class="page-header-bar glass-panel">
+    <div class="head-title-group">
+      <div class="badge-tag"><span>ALERTES TERRAIN</span></div>
+      <h2>Signaler une Maturité ou un Problème</h2>
+      <p class="page-subtitle">Envoyez un signalement géolocalisé au Responsable de Collecte.</p>
+    </div>
+    <div class="head-actions">
+      <button (click)="mode.set('MATURITE')" [class]="mode() === 'MATURITE' ? 'btn-primary' : 'btn-secondary'">Signaler Maturité</button>
+      <button (click)="mode.set('PROBLEME')" [class]="mode() === 'PROBLEME' ? 'btn-primary' : 'btn-secondary'">Signaler Problème</button>
+    </div>
+  </div>
+
+  @if (errorMsg()) { <div class="alert-banner error">{{ errorMsg() }}</div> }
+  @if (successMsg()) { <div class="alert-banner success">{{ successMsg() }}</div> }
+
+  <div class="content-glass-card glass-panel">
+    <div class="card-title-row">
+      <h3>{{ mode() === 'MATURITE' ? 'Signalement de Maturité Optimale' : 'Signalement d’un Problème Terrain' }}</h3>
+      <button type="button" (click)="geolocaliser()" class="btn-secondary btn-sm">Détecter GPS</button>
+    </div>
+
+    <form (ngSubmit)="envoyer()" class="form-grid">
+      <div class="field-group">
+        <label>Verger concerné *</label>
+        <select [(ngModel)]="vergerId" name="vergerId" required>
+          @for (v of vergers(); track v.id) {
+            <option [value]="v.id">{{ v.nom }}</option>
+          }
+        </select>
+      </div>
+
+      @if (mode() === 'PROBLEME') {
+        <div class="field-group">
+          <label>Type de problème *</label>
+          <select [(ngModel)]="typeProbleme" name="typeProbleme" required>
+            <option value="PLUIE">PLUIE</option>
+            <option value="RAVAGEUR">RAVAGEUR</option>
+            <option value="INCIDENT">INCIDENT</option>
+          </select>
+        </div>
+      }
+
+      <div class="field-group">
+        <label>Longitude (optionnel)</label>
+        <input type="number" step="0.00001" [ngModel]="longitude()" (ngModelChange)="longitude.set($event)" name="longitude" placeholder="Auto" />
+      </div>
+      <div class="field-group">
+        <label>Latitude (optionnel)</label>
+        <input type="number" step="0.00001" [ngModel]="latitude()" (ngModelChange)="latitude.set($event)" name="latitude" placeholder="Auto" />
+      </div>
+
+      <div class="field-group full-width">
+        <label>Description / Observations</label>
+        <textarea [(ngModel)]="description" name="description" rows="2" placeholder="Ex: Précipitations importantes ou olives prêtes à 90%"></textarea>
+      </div>
+
+      <div class="field-group full-width" style="flex-direction: row; justify-content: flex-end;">
+        <button type="submit" [disabled]="sending()" class="btn-primary">
+          {{ sending() ? 'Envoi...' : 'Envoyer le signalement' }}
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <div class="content-glass-card glass-panel">
+    <div class="card-title-row"><h3>Localiser le Signalement sur la Carte</h3></div>
+    <app-olive-map
+      [markers]="mapMarkers()"
+      [interactivePick]="true"
+      [pickedLng]="longitude()"
+      [pickedLat]="latitude()"
+      height="300px"
+      (locationPicked)="onMapPick($event)">
+    </app-olive-map>
+  </div>
+
+  @if (envoyees().length > 0) {
+    <div class="content-glass-card glass-panel">
+      <div class="card-title-row"><h3>Signalements émis pendant cette session</h3></div>
+      <div class="table-scroll">
+        <table class="modern-table">
+          <thead>
+            <tr><th>ID</th><th>Type</th><th>Description</th><th>Coordonnées</th><th>Statut</th></tr>
+          </thead>
+          <tbody>
+            @for (a of envoyees(); track a.id) {
+              <tr>
+                <td><span class="id-chip">{{ a.id }}</span></td>
+                <td>{{ a.typeAlerte }}</td>
+                <td>{{ a.description || '—' }}</td>
+                <td>{{ a.longitude }}, {{ a.latitude }}</td>
+                <td><span class="status-pill" [class]="a.statutAlerte.toLowerCase()">{{ a.statutAlerte }}</span></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+</div>

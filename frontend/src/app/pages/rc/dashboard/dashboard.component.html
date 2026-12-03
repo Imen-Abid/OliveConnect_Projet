@@ -1,0 +1,71 @@
+<div class="module-page">
+  <div class="page-header-bar glass-panel">
+    <div class="head-title-group">
+      <div class="badge-tag"><span>RESPONSABLE COLLECTE</span></div>
+      <h2>Coordination des Collectes</h2>
+      <p class="page-subtitle">Vue temps réel consolidée de la collecte, de la planification et des pressoirs.</p>
+    </div>
+    <div class="head-actions">
+      <button (click)="exporterBilanCsv()" class="btn-secondary">Export CSV</button>
+      <button (click)="exporterBilanPdf()" class="btn-secondary">Bilan PDF</button>
+      <button (click)="charger()" [disabled]="loading()" class="btn-secondary">Actualiser</button>
+      <a routerLink="/rc/demandes" class="btn-secondary">Traiter demandes</a>
+      <a routerLink="/rc/tournees" class="btn-primary">Planifier une tournée</a>
+    </div>
+  </div>
+
+  @if (errorMsg()) { <div class="alert-banner error">{{ errorMsg() }}</div> }
+
+  <div class="stats-grid">
+    <div class="stat-box glass-panel">
+      <span class="s-lbl">Demandes en Attente</span>
+      <span class="s-val">{{ demandesAttente().length }}</span>
+      <span class="s-sub"><a routerLink="/rc/demandes" style="color: #a6f376;">Valider / Refuser</a></span>
+    </div>
+    <div class="stat-box glass-panel">
+      <span class="s-lbl">Alertes Nouvelles</span>
+      <span class="s-val">{{ alertesNouvelles().length }}</span>
+      <span class="s-sub"><a routerLink="/rc/alertes" style="color: #a6f376;">Prendre en charge</a></span>
+    </div>
+    <div class="stat-box glass-panel">
+      <span class="s-lbl">Tournées Planifiées / En Cours</span>
+      <span class="s-val">{{ tourneesPlanifiees().length }} / {{ tourneesEnCours().length }}</span>
+      <span class="s-sub"><a routerLink="/rc/tournees" style="color: #a6f376;">Suivre tournées</a></span>
+    </div>
+    <div class="stat-box glass-panel">
+      <span class="s-lbl">Ressources / Pressoirs Dispos</span>
+      <span class="s-val">{{ ressourcesDispo().length }} / {{ pressoirsDispo().length }}</span>
+      <span class="s-sub"><a routerLink="/rc/pressoirs" style="color: #a6f376;">Capacités</a></span>
+    </div>
+  </div>
+
+  <div class="content-glass-card glass-panel">
+    <div class="card-title-row">
+      <h3>File Prioritaire des Demandes en Attente</h3>
+      <a routerLink="/rc/demandes" class="btn-secondary btn-sm">Ouvrir la file complète</a>
+    </div>
+    @if (demandesAttente().length === 0) {
+      <div class="empty-state">Aucune demande en attente de validation.</div>
+    } @else {
+      <div class="table-scroll">
+        <table class="modern-table">
+          <thead>
+            <tr><th>ID</th><th>Type</th><th>Date Souhaitée</th><th>Quantité</th><th>Commentaire</th><th>Statut</th></tr>
+          </thead>
+          <tbody>
+            @for (d of demandesAttente().slice(0, 5); track d.id) {
+              <tr>
+                <td><span class="id-chip">{{ d.id }}</span></td>
+                <td><span class="status-pill" [class]="d.typeRecolte === 'URGENTE' ? 'urgente' : 'planifiee'">{{ d.typeRecolte }}</span></td>
+                <td>{{ d.dateSouhaitee }}</td>
+                <td><strong>{{ d.quantiteEstimee }} kg</strong></td>
+                <td>{{ d.commentaire || '—' }}</td>
+                <td><span class="status-pill en_attente">{{ d.statutRecolte }}</span></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>

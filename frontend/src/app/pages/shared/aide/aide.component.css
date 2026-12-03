@@ -1,0 +1,237 @@
+.help-quick-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 14px;
+}
+
+.help-quick-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 20px;
+  text-align: left;
+  cursor: pointer;
+  color: var(--text-primary);
+  transition: transform 0.18s ease, border-color 0.2s ease, background 0.2s ease;
+}
+
+.help-quick-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(120, 214, 60, 0.45);
+  background: var(--bg-glass-card-hover);
+}
+
+.help-quick-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: rgba(120, 214, 60, 0.14);
+  border: 1px solid rgba(120, 214, 60, 0.35);
+  color: var(--lime-accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.help-quick-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.help-quick-text strong {
+  font-size: 0.98rem;
+  font-weight: 700;
+}
+
+.help-quick-text span {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.section-dot-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(120, 214, 60, 0.16);
+  border: 1px solid rgba(120, 214, 60, 0.45);
+  color: var(--lime-accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.parcours-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 12px;
+}
+
+.parcours-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: rgba(8, 18, 10, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.parcours-item:hover,
+.parcours-item.selected {
+  background: rgba(120, 214, 60, 0.12);
+  border-color: rgba(120, 214, 60, 0.5);
+}
+
+.parcours-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: rgba(120, 214, 60, 0.12);
+  color: var(--lime-accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.parcours-meta {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.parcours-meta strong {
+  font-size: 0.94rem;
+}
+
+.parcours-meta span {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.parcours-arrow {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--lime-accent);
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.guide-subcard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border-radius: 16px;
+  background: rgba(8, 18, 10, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.guide-subcard h4 {
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: #fff;
+}
+
+.guide-steps {
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+.faq-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.faq-item {
+  border-radius: 14px;
+  background: rgba(8, 18, 10, 0.42);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.faq-item.open {
+  border-color: rgba(120, 214, 60, 0.35);
+}
+
+.faq-question {
+  width: 100%;
+  background: transparent;
+  border: none;
+  color: #fff;
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.faq-chevron {
+  color: var(--text-secondary);
+  font-size: 1rem;
+}
+
+.faq-answer {
+  padding: 0 16px 14px;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.support-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding-top: 6px;
+}
+
+.support-link-btn {
+  background: transparent;
+  border: none;
+  color: var(--lime-accent);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.support-card {
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: rgba(120, 214, 60, 0.1);
+  border: 1px solid rgba(120, 214, 60, 0.3);
+  font-size: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: center;
+}

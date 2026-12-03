@@ -1,0 +1,144 @@
+<div class="module-page">
+  <div class="page-header-bar glass-panel">
+    <div class="head-title-group">
+      <div class="badge-tag"><span>MES VERGERS</span></div>
+      <h2>Gestion de Mes Vergers</h2>
+      <p class="page-subtitle">Visualisez vos parcelles sur la carte, déclarez un nouveau verger ou modifiez leurs informations.</p>
+    </div>
+    <div class="head-actions">
+      <button (click)="charger()" [disabled]="loading()" class="btn-secondary">Actualiser</button>
+      <button (click)="showCreateForm.set(!showCreateForm())" class="btn-primary">
+        {{ showCreateForm() ? 'Fermer le formulaire' : 'Ajouter un Verger' }}
+      </button>
+    </div>
+  </div>
+
+  @if (errorMsg()) { <div class="alert-banner error">{{ errorMsg() }}</div> }
+  @if (successMsg()) { <div class="alert-banner success">{{ successMsg() }}</div> }
+
+  @if (showCreateForm()) {
+    <div class="content-glass-card glass-panel">
+      <div class="card-title-row"><h3>Déclarer un Nouveau Verger</h3></div>
+      <form (ngSubmit)="creerVerger()" class="form-grid">
+        <div class="field-group">
+          <label>Nom du Verger *</label>
+          <input type="text" [(ngModel)]="newNom" name="newNom" placeholder="ex: Verger El Ain" required />
+        </div>
+        <div class="field-group">
+          <label>Superficie (ha) *</label>
+          <input type="number" step="0.1" min="0.1" [(ngModel)]="newSuperficie" name="newSuperficie" required />
+        </div>
+        <div class="field-group">
+          <label>Rendement Estimé (kg) *</label>
+          <input type="number" min="1" [(ngModel)]="newRendement" name="newRendement" required />
+        </div>
+        <div class="field-group">
+          <label>Longitude * (ou cliquez sur la carte)</label>
+          <input type="number" step="0.0001" [(ngModel)]="newLongitude" name="newLongitude" required />
+        </div>
+        <div class="field-group">
+          <label>Latitude * (ou cliquez sur la carte)</label>
+          <input type="number" step="0.0001" [(ngModel)]="newLatitude" name="newLatitude" required />
+        </div>
+        <div class="field-group full-width" style="flex-direction: row; justify-content: flex-end;">
+          <button type="submit" [disabled]="saving()" class="btn-primary">
+            {{ saving() ? 'Création...' : 'Créer le Verger' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  }
+
+  @if (editingVerger(); as ev) {
+    <div class="content-glass-card glass-panel">
+      <div class="card-title-row">
+        <h3>Modifier le Verger : {{ ev.nom }}</h3>
+        <button (click)="editingVerger.set(null)" class="btn-secondary btn-sm">Annuler</button>
+      </div>
+      <form (ngSubmit)="sauvegarderEdition()" class="form-grid">
+        <div class="field-group">
+          <label>Nom</label>
+          <input type="text" [(ngModel)]="editNom" name="editNom" required />
+        </div>
+        <div class="field-group">
+          <label>Superficie (ha)</label>
+          <input type="number" step="0.1" min="0.1" [(ngModel)]="editSuperficie" name="editSuperficie" required />
+        </div>
+        <div class="field-group">
+          <label>Rendement Estimé (kg)</label>
+          <input type="number" min="1" [(ngModel)]="editRendement" name="editRendement" required />
+        </div>
+        <div class="field-group full-width" style="flex-direction: row; justify-content: flex-end;">
+          <button type="submit" [disabled]="saving()" class="btn-primary">
+            {{ saving() ? 'Mise à jour...' : 'Sauvegarder' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  }
+
+  <div class="content-glass-card glass-panel">
+    <div class="card-title-row">
+      <h3>Carte de Mes Vergers ({{ mapMarkers().length }})</h3>
+    </div>
+    <app-olive-map
+      [markers]="mapMarkers()"
+      [interactivePick]="showCreateForm()"
+      [pickedLng]="showCreateForm() ? newLongitude : null"
+      [pickedLat]="showCreateForm() ? newLatitude : null"
+      height="320px"
+      (locationPicked)="onPickCoords($event)">
+    </app-olive-map>
+  </div>
+
+  <div class="content-glass-card glass-panel">
+    <div class="card-title-row">
+      <h3>Mes Parcelles ({{ filteredVergers().length }})</h3>
+      <div class="row-actions">
+        <input type="text" [ngModel]="searchText()" (ngModelChange)="searchText.set($event)" name="searchV" placeholder="Rechercher nom / ID..." style="background:rgba(0,0,0,0.35); color:#fff; border:1px solid rgba(255,255,255,0.15); padding:7px 12px; border-radius:10px;" />
+        <select [ngModel]="filtreStatut()" (ngModelChange)="filtreStatut.set($event)" name="filtreV" style="background:rgba(0,0,0,0.4); color:#fff; border:1px solid rgba(255,255,255,0.2); padding:7px 12px; border-radius:10px;">
+          <option value="TOUS">Tous statuts</option>
+          <option value="DISPONIBLE">DISPONIBLE</option>
+          <option value="EN_ATTENTE">EN_ATTENTE</option>
+          <option value="EN_COURS_RECOLTE">EN_COURS_RECOLTE</option>
+          <option value="RECOLTE_TERMINEE">RECOLTE_TERMINEE</option>
+        </select>
+      </div>
+    </div>
+
+    @if (filteredVergers().length === 0) {
+      <div class="empty-state">Aucun verger correspondant à ces critères.</div>
+    } @else {
+      <div class="table-scroll">
+        <table class="modern-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Nom</th>
+              <th>Position (Lon, Lat)</th>
+              <th>Superficie</th>
+              <th>Rendement Estimé</th>
+              <th>Statut</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (v of filteredVergers(); track v.id) {
+              <tr>
+                <td><span class="id-chip">{{ v.id }}</span></td>
+                <td><strong class="copyable">{{ v.nom }}</strong></td>
+                <td>{{ v.longitude }}, {{ v.latitude }}</td>
+                <td>{{ v.superficie }} ha</td>
+                <td>{{ v.rendementEstime }} kg</td>
+                <td><span class="status-pill" [class]="v.statutVerger.toLowerCase()">{{ v.statutVerger }}</span></td>
+                <td>
+                  <button (click)="ouvrirEdition(v)" class="btn-secondary btn-sm">Modifier</button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>

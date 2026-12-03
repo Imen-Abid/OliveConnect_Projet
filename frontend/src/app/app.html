@@ -1,14 +1,71 @@
-<header class="app-header">
-  <h1>OliveConnect</h1>
-  <span class="backend-status" [class]="backendStatus()">
-    @switch (backendStatus()) {
-      @case ('checking') { Connexion au serveur... }
-      @case ('up') { Serveur connecté }
-      @case ('down') { Serveur injoignable }
-    }
-  </span>
-</header>
+<div class="app-layout" [class.no-sidebar]="hideSidebar()">
+  @if (!hideSidebar()) {
+    <!-- Topbar Mobile & Tablette (< 1024px) -->
+    <header class="mobile-topbar glass-panel">
+      <div class="mobile-brand">
+        <div class="brand-icon-box">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/>
+            <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>
+          </svg>
+        </div>
+        <span class="brand-title">OliveConnect</span>
+      </div>
 
-<main class="app-main">
-  <router-outlet />
-</main>
+      <div class="mobile-actions">
+        <div
+          class="api-status-dot"
+          [class.up]="backendStatus() === 'up'"
+          [class.down]="backendStatus() === 'down'"
+          [title]="backendStatus() === 'up' ? 'Serveur connecté' : 'Serveur déconnecté'">
+        </div>
+        <button class="mobile-menu-btn" (click)="uiService.toggleSidebar()" aria-label="Ouvrir le menu">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Overlay Backdrop quand le tiroir est ouvert sur mobile -->
+    @if (uiService.isSidebarOpen()) {
+      <div class="sidebar-backdrop" (click)="uiService.closeSidebar()"></div>
+    }
+
+    <!-- Sidebar Fixe (Desktop) / Tiroir Coulissant (Mobile) -->
+    <app-sidebar
+      [class.open]="uiService.isSidebarOpen()"
+      (closeRequested)="uiService.closeSidebar()">
+    </app-sidebar>
+  }
+
+  <!-- Contenu Principal des Pages -->
+  <main class="page-container">
+    @if (!hideSidebar()) {
+      <div class="network-status-bar glass-panel" [class.offline]="!isOnline() || backendStatus() === 'down'">
+        <div class="net-left">
+          <span class="net-dot" [class.up]="isOnline() && backendStatus() === 'up'" [class.down]="!isOnline() || backendStatus() === 'down'"></span>
+          @if (!isOnline()) {
+            <span>Mode hors-ligne — Réseau mobile indisponible au verger</span>
+          } @else if (backendStatus() === 'down') {
+            <span>Réseau instable ou serveur injoignable — Vérifiez la connexion</span>
+          } @else {
+            <span>Connexion active{{ lastSyncAt() ? ' · Sync ' + lastSyncAt() : '' }}</span>
+          }
+        </div>
+        <button type="button" (click)="manualRefresh()" class="btn-secondary btn-sm net-refresh-btn">
+          Rafraîchir
+        </button>
+      </div>
+    }
+    <router-outlet></router-outlet>
+  </main>
+
+  @if (toastService.message(); as toast) {
+    <div class="copy-toast glass-panel">{{ toast }}</div>
+  }
+
+  <app-guided-tour-modal></app-guided-tour-modal>
+</div>
