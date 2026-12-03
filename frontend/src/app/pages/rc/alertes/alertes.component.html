@@ -1,0 +1,111 @@
+<div class="module-page">
+  <div class="page-header-bar glass-panel">
+    <div class="head-title-group">
+      <div class="badge-tag"><span>ALERTES TERRAIN</span></div>
+      <h2>Traitement des Alertes Terrain</h2>
+      <p class="page-subtitle">Prenez en charge les nouvelles alertes (<code>NOUVELLE</code> ➔ <code>EN_COURS</code> ➔ <code>TRAITEE</code>) et visualisez-les sur la carte.</p>
+    </div>
+    <button (click)="chargerNouvelles()" [disabled]="loading()" class="btn-secondary">Actualiser Nouvelles</button>
+  </div>
+
+  @if (errorMsg()) { <div class="alert-banner error">{{ errorMsg() }}</div> }
+  @if (successMsg()) { <div class="alert-banner success">{{ successMsg() }}</div> }
+
+  @if (mapMarkers().length > 0) {
+    <div class="content-glass-card glass-panel">
+      <div class="card-title-row"><h3>Carte des Alertes Géolocalisées ({{ mapMarkers().length }})</h3></div>
+      <app-olive-map [markers]="mapMarkers()" height="300px"></app-olive-map>
+    </div>
+  }
+
+  <div class="content-glass-card glass-panel">
+    <div class="card-title-row">
+      <h3>Alertes Nouvelles ({{ filteredAlertes().length }})</h3>
+      <div class="row-actions">
+        <input type="text" [ngModel]="searchText()" (ngModelChange)="searchText.set($event)" name="searchA" placeholder="Rechercher..." style="background:rgba(0,0,0,0.35); color:#fff; border:1px solid rgba(255,255,255,0.15); padding:7px 12px; border-radius:10px;" />
+        <select [ngModel]="filtreType()" (ngModelChange)="filtreType.set($event)" name="filtreTA" style="background:rgba(0,0,0,0.4); color:#fff; border:1px solid rgba(255,255,255,0.2); padding:7px 12px; border-radius:10px;">
+          <option value="TOUS">Tous types</option>
+          <option value="MATURITE">MATURITE</option>
+          <option value="PLUIE">PLUIE</option>
+          <option value="RAVAGEUR">RAVAGEUR</option>
+          <option value="INCIDENT">INCIDENT</option>
+        </select>
+      </div>
+    </div>
+    @if (filteredAlertes().length === 0) {
+      <div class="empty-state">Aucune alerte correspondant à ces filtres.</div>
+    } @else {
+      <div class="table-scroll">
+        <table class="modern-table">
+          <thead>
+            <tr><th>ID</th><th>Type</th><th>Verger ID</th><th>Description</th><th>Position</th><th>Statut</th><th>Actions</th></tr>
+          </thead>
+          <tbody>
+            @for (a of filteredAlertes(); track a.id) {
+              <tr>
+                <td><span class="id-chip">{{ a.id }}</span></td>
+                <td><strong>{{ a.typeAlerte }}</strong></td>
+                <td><span class="id-chip">{{ a.vergerId }}</span></td>
+                <td>{{ a.description || '—' }}</td>
+                <td>{{ a.longitude }}, {{ a.latitude }}</td>
+                <td><span class="status-pill nouvelle">{{ a.statutAlerte }}</span></td>
+                <td>
+                  <div class="row-actions">
+                    <button (click)="prendreEnCharge(a)" class="btn-primary btn-sm">Prendre en charge</button>
+                    <button (click)="cloturer(a)" class="btn-secondary btn-sm">Clôturer</button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+
+  <div class="content-glass-card glass-panel">
+    <div class="card-title-row">
+      <h3>Historique des Alertes par Verger</h3>
+    </div>
+    <form (ngSubmit)="chercherParVerger()" class="form-grid" style="align-items: end;">
+      <div class="field-group">
+        <label>ID du Verger</label>
+        <input type="text" [(ngModel)]="vergerIdSearch" name="vergerIdSearch" placeholder="Identifiant du verger" required />
+      </div>
+      <div class="field-group">
+        <button type="submit" class="btn-primary">Consulter historique</button>
+      </div>
+    </form>
+
+    @if (alertesVerger().length > 0) {
+      <div class="table-scroll">
+        <table class="modern-table">
+          <thead>
+            <tr><th>ID</th><th>Type</th><th>Date</th><th>Description</th><th>Statut</th><th>Action</th></tr>
+          </thead>
+          <tbody>
+            @for (a of alertesVerger(); track a.id) {
+              <tr>
+                <td><span class="id-chip">{{ a.id }}</span></td>
+                <td>{{ a.typeAlerte }}</td>
+                <td>{{ a.dateSignalement | date:'dd/MM/yyyy HH:mm' }}</td>
+                <td>{{ a.description || '—' }}</td>
+                <td><span class="status-pill" [class]="a.statutAlerte.toLowerCase()">{{ a.statutAlerte }}</span></td>
+                <td>
+                  <div class="row-actions">
+                    @if (a.statutAlerte === 'NOUVELLE') {
+                      <button (click)="prendreEnCharge(a)" class="btn-primary btn-sm">Prendre en charge</button>
+                    }
+                    @if (a.statutAlerte !== 'TRAITEE') {
+                      <button (click)="cloturer(a)" class="btn-secondary btn-sm">Clôturer</button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>

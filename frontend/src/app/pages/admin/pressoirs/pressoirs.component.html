@@ -1,0 +1,64 @@
+<div class="module-page">
+  <div class="page-header-bar glass-panel">
+    <div class="head-title-group">
+      <div class="badge-tag"><span>PRESSOIRS & RÉCEPTIONS GLOBALES</span></div>
+      <h2>Référentiel Pressoirs & Audit Réceptions</h2>
+      <p class="page-subtitle">Créez un pressoir associé à un <code>RESPONSABLE_PRESSOIR</code> et inspectez toutes les réceptions par statut.</p>
+    </div>
+  </div>
+
+  @if (errorMsg()) { <div class="alert-banner error">{{ errorMsg() }}</div> }
+  @if (successMsg()) { <div class="alert-banner success">{{ successMsg() }}</div> }
+
+  <div class="content-glass-card glass-panel">
+    <div class="card-title-row"><h3>Créer un Pressoir</h3></div>
+    <form (ngSubmit)="creerPressoir()" class="form-grid">
+      <div class="field-group"><label>Nom *</label><input [(ngModel)]="nom" name="nom" placeholder="Pressoir Sfax Sud" required /></div>
+      <div class="field-group"><label>Localisation *</label><input [(ngModel)]="location" name="location" required /></div>
+      <div class="field-group"><label>Adresse *</label><input [(ngModel)]="adresse" name="adresse" required /></div>
+      <div class="field-group"><label>Capacité Totale (kg) *</label><input type="number" min="1" [(ngModel)]="capaciteTotale" name="cap" required /></div>
+      <div class="field-group"><label>ID Responsable Pressoir *</label><input [(ngModel)]="responsableId" name="respId" required /></div>
+      <div class="field-group full-width" style="flex-direction:row; justify-content:flex-end;">
+        <button type="submit" class="btn-primary">Créer le Pressoir</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="content-glass-card glass-panel">
+    <div class="card-title-row">
+      <h3>Réceptions Globales ({{ receptions().length }})</h3>
+      <div style="display:flex; gap:8px;">
+        <select [(ngModel)]="statutReception" (change)="chargerReceptions()" name="sr" style="background:rgba(0,0,0,0.4); color:#fff; border:1px solid rgba(255,255,255,0.2); padding:8px 12px; border-radius:10px;">
+          <option value="CONFIRMEE">CONFIRMEE</option>
+          <option value="EN_ATTENTE">EN_ATTENTE</option>
+          <option value="REFUSEE">REFUSEE</option>
+          <option value="TERMINEE">TERMINEE</option>
+        </select>
+        <button (click)="chargerReceptions()" class="btn-secondary btn-sm">Actualiser</button>
+      </div>
+    </div>
+
+    @if (receptions().length === 0) {
+      <div class="empty-state">Aucune réception dans le statut {{ statutReception }}.</div>
+    } @else {
+      <div class="table-scroll">
+        <table class="modern-table">
+          <thead><tr><th>ID</th><th>Pressoir</th><th>Tournée</th><th>Date</th><th>Poids Net</th><th>Qualité</th><th>Statut</th></tr></thead>
+          <tbody>
+            @for (r of receptions(); track r.id) {
+              <tr>
+                <td><span class="id-chip">{{ r.id }}</span></td>
+                <td><span class="id-chip">{{ r.pressoirId }}</span></td>
+                <td><span class="id-chip">{{ r.tourneeId }}</span></td>
+                <td>{{ r.dateReception | date:'dd/MM/yyyy HH:mm' }}</td>
+                <td><strong>{{ r.poidsNet }} kg</strong></td>
+                <td>{{ r.qualiteGlobale }}</td>
+                <td><span class="status-pill" [class]="r.statutReception.toLowerCase()">{{ r.statutReception }}</span></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>

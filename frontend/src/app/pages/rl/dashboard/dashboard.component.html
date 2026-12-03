@@ -1,0 +1,34 @@
+<div class="module-page">
+  <div class="page-header-bar glass-panel">
+    <div class="head-title-group">
+      <div class="badge-tag"><span>RESPONSABLE LOGISTIQUE · TABLEAU DE BORD</span></div>
+      <h2>Ressources, Affectations & Incidents</h2>
+      <p class="page-subtitle">Vue directe des ressources disponibles et des incidents ouverts remontés du terrain.</p>
+    </div>
+    <div class="head-actions">
+      <button (click)="charger()" [disabled]="loading()" class="btn-secondary">Actualiser</button>
+      <a routerLink="/rl/ressources" class="btn-secondary">Gérer ressources</a>
+      <a routerLink="/rl/affectations" class="btn-primary">Affecter à une tournée</a>
+    </div>
+  </div>
+
+  @if (errorMsg()) { <div class="alert-banner error">{{ errorMsg() }}</div> }
+
+  <div class="stats-grid">
+    <div class="stat-box glass-panel">
+      <span class="s-lbl">Ressources Disponibles</span>
+      <span class="s-val">{{ ressourcesDispo().length }}</span>
+      <span class="s-sub">Tracteurs, bennes, équipements, ouvriers</span>
+    </div>
+    <div class="stat-box glass-panel">
+      <span class="s-lbl">Ouvriers Disponibles</span>
+      <span class="s-val">{{ ouvriersDispo().length }}</span>
+      <span class="s-sub">Saisonniers prêts à l'affectation</span>
+    </div>
+    <div class="stat-box glass-panel">
+      <span class="s-lbl">Incidents Ouverts</span>
+      <span class="s-val">{{ incidentsOuverts().length }}</span>
+      <span class="s-sub"><a routerLink="/rl/incidents" style="color: #a6f376;">Traiter les incidents</a></span>
+    </div>
+  </div>
+</div>

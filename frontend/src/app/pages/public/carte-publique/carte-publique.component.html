@@ -1,0 +1,108 @@
+<div class="module-page">
+  <div class="page-header-bar glass-panel">
+    <div class="head-title-group">
+      <div class="badge-tag">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/>
+        </svg>
+        <span>CARTE & RECHERCHE GÉOSPATIALE</span>
+      </div>
+      <h2>Vergers par Proximité</h2>
+      <p class="page-subtitle">Cliquez sur la carte ou saisissez des coordonnées pour explorer les vergers dans le rayon choisi.</p>
+    </div>
+    <div class="head-actions">
+      <button type="button" (click)="utiliserMaPosition()" class="btn-secondary">Ma position GPS</button>
+      <button type="button" (click)="rechercher()" [disabled]="loading()" class="btn-primary">
+        {{ loading() ? 'Recherche...' : 'Rechercher' }}
+      </button>
+    </div>
+  </div>
+
+  @if (errorMsg()) {
+    <div class="alert-banner error">{{ errorMsg() }}</div>
+  }
+
+  <div class="content-glass-card glass-panel">
+    <form (ngSubmit)="rechercher()" class="form-grid">
+      <div class="field-group">
+        <label>Longitude</label>
+        <input type="number" step="0.0001" [(ngModel)]="longitude" name="longitude" required />
+      </div>
+      <div class="field-group">
+        <label>Latitude</label>
+        <input type="number" step="0.0001" [(ngModel)]="latitude" name="latitude" required />
+      </div>
+      <div class="field-group">
+        <label>Rayon (km)</label>
+        <input type="number" min="1" [(ngModel)]="rayonKm" name="rayonKm" required />
+      </div>
+      <div class="field-group">
+        <label>Filtrer par statut</label>
+        <select [(ngModel)]="filtreStatut" name="filtreStatut">
+          <option value="TOUS">Tous les statuts</option>
+          <option value="DISPONIBLE">DISPONIBLE</option>
+          <option value="EN_ATTENTE">EN_ATTENTE</option>
+          <option value="EN_COURS_RECOLTE">EN_COURS_RECOLTE</option>
+          <option value="RECOLTE_TERMINEE">RECOLTE_TERMINEE</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label>Recherche par nom</label>
+        <input type="text" [(ngModel)]="searchText" name="searchText" placeholder="Nom du verger..." />
+      </div>
+    </form>
+  </div>
+
+  <div class="content-glass-card glass-panel">
+    <div class="card-title-row">
+      <h3>Carte Interactive ({{ mapMarkers().length }} verger(s))</h3>
+      <span class="status-pill validee">Centre : {{ longitude }}, {{ latitude }} ({{ rayonKm }} km)</span>
+    </div>
+    <app-olive-map
+      [markers]="mapMarkers()"
+      [centerLat]="latitude"
+      [centerLng]="longitude"
+      [radiusKm]="rayonKm"
+      [interactivePick]="true"
+      height="380px"
+      (locationPicked)="onMapPick($event)">
+    </app-olive-map>
+  </div>
+
+  <div class="content-glass-card glass-panel">
+    <div class="card-title-row">
+      <h3>Liste des Vergers ({{ filteredVergers().length }})</h3>
+    </div>
+
+    @if (filteredVergers().length === 0) {
+      <div class="empty-state">Aucun verger trouvé dans ce rayon. Essayez Sfax (10.76, 34.74, 250 km).</div>
+    } @else {
+      <div class="table-scroll">
+        <table class="modern-table">
+          <thead>
+            <tr>
+              <th>Nom du Verger</th>
+              <th>Coordonnées (Lon, Lat)</th>
+              <th>Superficie</th>
+              <th>Rendement Estimé</th>
+              <th>Statut</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (v of filteredVergers(); track v.id) {
+              <tr>
+                <td><strong class="copyable">{{ v.nom }}</strong></td>
+                <td><span class="id-chip">{{ v.longitude }}, {{ v.latitude }}</span></td>
+                <td>{{ v.superficie }} ha</td>
+                <td>{{ v.rendementEstime }} kg</td>
+                <td>
+                  <span class="status-pill" [class]="v.statutVerger.toLowerCase()">{{ v.statutVerger }}</span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>

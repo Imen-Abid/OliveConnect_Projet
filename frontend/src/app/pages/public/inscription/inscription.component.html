@@ -1,0 +1,76 @@
+<div class="module-page">
+  <div class="page-header-bar glass-panel">
+    <div class="head-title-group">
+      <div class="badge-tag">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+          <circle cx="9" cy="7" r="4"/>
+          <line x1="19" y1="8" x2="19" y2="14"/>
+          <line x1="22" y1="11" x2="16" y2="11"/>
+        </svg>
+        <span>DEMANDE D'ADHÉSION</span>
+      </div>
+      <h2>Demander une Inscription Agriculteur</h2>
+      <p class="page-subtitle">Crée une demande en statut <code>EN_ATTENTE</code> pour validation par l'administrateur.</p>
+    </div>
+    <div class="head-actions">
+      <a routerLink="/login" class="btn-secondary">Déjà inscrit ? Se connecter</a>
+    </div>
+  </div>
+
+  @if (errorMsg()) {
+    <div class="alert-banner error">{{ errorMsg() }}</div>
+  }
+
+  @if (submittedResult(); as res) {
+    <div class="alert-banner success">
+      <div>
+        Demande enregistrée avec succès pour <strong>{{ res.prenom }} {{ res.nom }}</strong> ({{ res.email }}) —
+        Statut : <strong>{{ res.statut }}</strong> · Réf : <span class="id-chip">{{ res.id }}</span>
+      </div>
+    </div>
+  }
+
+  <div class="content-glass-card glass-panel">
+    <div class="card-title-row">
+      <h3>Coordonnées du Candidat Adhérent</h3>
+      <span class="status-pill en_attente">Validation Admin requise</span>
+    </div>
+
+    <form (ngSubmit)="onSubmit()" class="form-grid">
+      <div class="field-group">
+        <label>Nom *</label>
+        <input type="text" [(ngModel)]="nom" name="nom" placeholder="ex: Khelil" required />
+      </div>
+      <div class="field-group">
+        <label>Prénom *</label>
+        <input type="text" [(ngModel)]="prenom" name="prenom" placeholder="ex: Fatma" required />
+      </div>
+      <div class="field-group">
+        <label>Adresse Email *</label>
+        <input type="email" [(ngModel)]="email" name="email" placeholder="ex: fatma.khelil@olive.tn" required />
+      </div>
+      <div class="field-group">
+        <label>Téléphone *</label>
+        <input type="text" [(ngModel)]="telephone" name="telephone" placeholder="ex: 22445566" required />
+      </div>
+      <div class="field-group">
+        <label>Mot de passe * (min. 8 caractères)</label>
+        <input type="password" [(ngModel)]="motDePasse" name="motDePasse" minlength="8" placeholder="Minimum 8 caractères" required />
+      </div>
+      <div class="field-group">
+        <label>Adresse *</label>
+        <input type="text" [(ngModel)]="adresse" name="adresse" placeholder="ex: Route de Gabès Km 6, Sfax" required />
+      </div>
+      <div class="field-group full-width">
+        <label>Commentaire (surface, variétés, remarques)</label>
+        <textarea [(ngModel)]="commentaire" name="commentaire" rows="3" placeholder="Ex: 10 hectares d'oliviers Chemlali à Sfax Nord"></textarea>
+      </div>
+      <div class="field-group full-width" style="flex-direction: row; justify-content: flex-end;">
+        <button type="submit" [disabled]="submitting()" class="btn-primary">
+          {{ submitting() ? 'Envoi en cours...' : 'Soumettre ma demande d’inscription' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

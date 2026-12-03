@@ -1,0 +1,193 @@
+<div class="module-page">
+  <div class="page-header-bar glass-panel help-hero">
+    <div class="head-title-group">
+      <div class="badge-tag">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+          <polyline points="9 22 9 12 15 12 15 22"/>
+        </svg>
+        <span>PORTAIL PUBLIC / AIDE &amp; VISITE GUIDÉE</span>
+      </div>
+      <h2>Centre d'aide OliveConnect</h2>
+      <p class="page-subtitle">Découvrez les fonctionnalités et apprenez à utiliser la plateforme.</p>
+      <div style="margin-top: 10px; display: flex; gap: 10px; flex-wrap: wrap;">
+        <button type="button" (click)="tour.start(selectedParcours())" class="btn-primary">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+            <polygon points="5 3 19 12 5 21 5 3"/>
+          </svg>
+          <span>Démarrer la visite guidée</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3 Cartes rapides (Premiers pas / Guides pratiques / Besoin d'aide ?) -->
+  <div class="help-quick-grid">
+    <button type="button" (click)="tour.start('VISITEUR')" class="help-quick-card glass-panel">
+      <div class="help-quick-icon">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+          <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/>
+          <path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/>
+          <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/>
+          <path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/>
+        </svg>
+      </div>
+      <div class="help-quick-text">
+        <strong>Premiers pas</strong>
+        <span>Comprendre les espaces et les profils</span>
+      </div>
+    </button>
+
+    <button type="button" (click)="scrollToSection('parcours-section')" class="help-quick-card glass-panel">
+      <div class="help-quick-icon">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+          <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+          <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+        </svg>
+      </div>
+      <div class="help-quick-text">
+        <strong>Guides pratiques</strong>
+        <span>Suivre les étapes pour chaque fonctionnalité</span>
+      </div>
+    </button>
+
+    <button type="button" (click)="scrollToSection('faq-section')" class="help-quick-card glass-panel">
+      <div class="help-quick-icon">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+          <path d="M3 18v-6a9 9 0 0 1 18 0v6"/>
+          <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>
+        </svg>
+      </div>
+      <div class="help-quick-text">
+        <strong>Besoin d'aide ?</strong>
+        <span>Consulter les réponses aux questions fréquentes</span>
+      </div>
+    </button>
+  </div>
+
+  <!-- Choisissez votre parcours -->
+  <div id="parcours-section" class="content-glass-card glass-panel">
+    <div class="card-title-row">
+      <h3 style="display:flex; align-items:center; gap:8px;">
+        <span class="section-dot-icon">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/>
+            <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>
+          </svg>
+        </span>
+        Choisissez votre parcours
+      </h3>
+    </div>
+
+    <div class="parcours-grid">
+      @for (p of parcoursList; track p.role) {
+        <button
+          type="button"
+          (click)="selectParcours(p.role)"
+          class="parcours-item"
+          [class.selected]="selectedParcours() === p.role">
+          <div class="parcours-icon">
+            @switch (p.icon) {
+              @case ('eye') {
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+                  <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/>
+                  <circle cx="12" cy="12" r="3"/>
+                </svg>
+              }
+              @case ('tractor') {
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+                  <path d="M3 4h9l1 7"/>
+                  <path d="M4 11V4"/>
+                  <path d="M8 10V4"/>
+                  <path d="M18 5c-.6 0-1 .4-1 1v5.6"/>
+                  <path d="m10 11 11 .9c.6 0 .9.5.8 1.1l-.8 5h-1"/>
+                  <circle cx="7" cy="15" r="4"/>
+                  <circle cx="18" cy="18" r="2"/>
+                </svg>
+              }
+              @case ('truck') {
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+                  <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/>
+                  <path d="M19 18h2a1 1 0 0 0 1-1v-3.28a1 1 0 0 0-.68-.95l-1.92-.64-.5-.51L17.2 8.4A2 2 0 0 0 15.4 7H14v11"/>
+                  <circle cx="7" cy="18" r="2"/>
+                  <circle cx="17" cy="18" r="2"/>
+                </svg>
+              }
+              @case ('users') {
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                  <circle cx="9" cy="7" r="4"/>
+                  <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+                  <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                </svg>
+              }
+              @case ('box') {
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+                  <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/>
+                </svg>
+              }
+              @case ('factory') {
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+                  <path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/>
+                </svg>
+              }
+              @default {
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/>
+                  <path d="m9 12 2 2 4-4"/>
+                </svg>
+              }
+            }
+          </div>
+          <div class="parcours-meta">
+            <strong>{{ p.label }}</strong>
+            <span>{{ p.subtitle }}</span>
+          </div>
+          <span class="parcours-arrow">›</span>
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- Questions fréquentes (FAQ accordéon) -->
+  <div id="faq-section" class="content-glass-card glass-panel">
+    <div class="card-title-row">
+      <h3 style="display:flex; align-items:center; gap:8px;">
+        <span class="section-dot-icon">?</span>
+        Questions fréquentes
+      </h3>
+    </div>
+
+    <div class="faq-list">
+      @for (item of faqList; track item.question; let i = $index) {
+        <div class="faq-item" [class.open]="openFaqIndex() === i">
+          <button type="button" (click)="toggleFaq(i)" class="faq-question">
+            <span>{{ item.question }}</span>
+            <span class="faq-chevron">{{ openFaqIndex() === i ? '⌃' : '⌄' }}</span>
+          </button>
+          @if (openFaqIndex() === i) {
+            <div class="faq-answer">{{ item.answer }}</div>
+          }
+        </div>
+      }
+    </div>
+
+    <div class="support-footer">
+      <button type="button" (click)="showSupportBox.set(!showSupportBox())" class="support-link-btn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 18v-6a9 9 0 0 1 18 0v6"/>
+          <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>
+        </svg>
+        <span>Contacter le support</span>
+      </button>
+
+      @if (showSupportBox()) {
+        <div class="support-card">
+          <div><strong>Coopérative Oléicole de Sfax — Support Technique</strong></div>
+          <div>Email : <span class="copyable">support@oliveconnect.tn</span> · Tél : <span class="copyable">+216 74 000 100</span></div>
+          <div style="font-size:0.78rem; color: var(--text-muted);">Cliquez sur l'email ou le numéro pour le copier automatiquement.</div>
+        </div>
+      }
+    </div>
+  </div>
+</div>

@@ -3,7 +3,7 @@ spring:
     name: oliveconnect
   data:
     mongodb:
-      uri: ${MONGODB_URI:mongodb://oliveconnect:oliveconnect@localhost:27017/oliveconnect?authSource=admin}
+      uri: ${MONGODB_URI:mongodb://oliveconnect:oliveconnect@localhost:27017/oliveconnect?authSource=admin&replicaSet=rs0}
       auto-index-creation: true
 
 management:
@@ -14,3 +14,17 @@ management:
 
 server:
   port: 8081
+
+app:
+  cors:
+    # ng serve's default port in dev; override (comma-separated) via APP_CORS_ALLOWED_ORIGINS
+    # once the frontend has a real production origin to allow.
+    allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:http://localhost:4200}
+
+jwt:
+  # Dev-only default, deliberately long enough to satisfy HS256's minimum key-length
+  # requirement (32+ bytes) -- override with a real secret via JWT_SECRET in any
+  # non-dev environment.
+  secret: ${JWT_SECRET:ceci-est-un-secret-de-developpement-a-ne-jamais-utiliser-en-production-changez-moi}
+  # 8 hours: a field worker's whole shift, not a short web-session timeout.
+  expiration-ms: ${JWT_EXPIRATION_MS:28800000}

@@ -1,0 +1,71 @@
+<div class="module-page">
+  <div class="page-header-bar glass-panel">
+    <div class="head-title-group">
+      <div class="badge-tag"><span>DEMANDES EN ATTENTE</span></div>
+      <h2>Arbitrage des Demandes de Récolte</h2>
+      <p class="page-subtitle">Liste retournée (triée URGENTE d'abord).</p>
+    </div>
+    <div class="head-actions">
+      <button (click)="charger()" [disabled]="loading()" class="btn-secondary">Actualiser</button>
+      <a routerLink="/rc/tournees" class="btn-primary">Planifier des Tournées</a>
+    </div>
+  </div>
+
+  @if (errorMsg()) { <div class="alert-banner error">{{ errorMsg() }}</div> }
+  @if (successMsg()) { <div class="alert-banner success">{{ successMsg() }}</div> }
+
+  <div class="content-glass-card glass-panel">
+    <div class="card-title-row">
+      <h3>Demandes à traiter ({{ filteredDemandes().length }})</h3>
+      <div class="row-actions">
+        <input type="text" [ngModel]="searchText()" (ngModelChange)="searchText.set($event)" name="searchD" placeholder="Rechercher ID / verger..." style="background:rgba(0,0,0,0.35); color:#fff; border:1px solid rgba(255,255,255,0.15); padding:7px 12px; border-radius:10px;" />
+        <select [ngModel]="filtreType()" (ngModelChange)="filtreType.set($event)" name="filtreT" style="background:rgba(0,0,0,0.4); color:#fff; border:1px solid rgba(255,255,255,0.2); padding:7px 12px; border-radius:10px;">
+          <option value="TOUS">Tous types</option>
+          <option value="URGENTE">URGENTE</option>
+          <option value="PLANIFIEE">PLANIFIEE</option>
+        </select>
+      </div>
+    </div>
+    @if (filteredDemandes().length === 0) {
+      <div class="empty-state">Aucune demande correspondant à ces filtres.</div>
+    } @else {
+      <div class="table-scroll">
+        <table class="modern-table">
+          <thead>
+            <tr>
+              <th>ID Demande</th>
+              <th>Verger ID</th>
+              <th>Type</th>
+              <th>Date Demande / Souhaitée</th>
+              <th>Quantité Estimée</th>
+              <th>Commentaire</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (d of filteredDemandes(); track d.id) {
+              <tr>
+                <td><span class="id-chip">{{ d.id }}</span></td>
+                <td><span class="id-chip">{{ d.vergerId }}</span></td>
+                <td>
+                  <span class="status-pill" [class]="d.typeRecolte === 'URGENTE' ? 'urgente' : 'planifiee'">
+                    {{ d.typeRecolte }}
+                  </span>
+                </td>
+                <td>{{ d.dateDemande }} ➔ <strong>{{ d.dateSouhaitee }}</strong></td>
+                <td><strong>{{ d.quantiteEstimee }} kg</strong></td>
+                <td>{{ d.commentaire || '—' }}</td>
+                <td>
+                  <div class="row-actions">
+                    <button (click)="valider(d)" class="btn-primary btn-sm">Valider</button>
+                    <button (click)="refuser(d)" class="btn-danger btn-sm">Refuser</button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>

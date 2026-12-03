@@ -1,0 +1,16 @@
+{
+  "name": "OliveConnect - Coopérative Oléicole de Sfax",
+  "short_name": "OliveConnect",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b150d",
+  "theme_color": "#78d63c",
+  "description": "Plateforme de gestion intelligente de la collecte des olives pour la coopérative de Sfax.",
+  "icons": [
+    {
+      "src": "favicon.ico",
+      "sizes": "48x48",
+      "type": "image/x-icon"
+    }
+  ]
+}

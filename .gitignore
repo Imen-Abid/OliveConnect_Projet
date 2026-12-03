@@ -12,3 +12,6 @@ target/
 .env
 .DS_Store
 node_modules/
+
+# Course handouts / assignment PDFs — personal reference material, not project source.
+descriptions/

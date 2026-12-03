@@ -1,0 +1,75 @@
+<div class="module-page">
+  <div class="page-header-bar glass-panel">
+    <div class="head-title-group">
+      <div class="badge-tag">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="8" r="5"/>
+          <path d="M20 21a8 8 0 0 0-16 0"/>
+        </svg>
+        <span>MON PROFIL</span>
+      </div>
+      <h2>Informations Personnelles</h2>
+      <p class="page-subtitle">Consultez et modifiez vos informations de compte authentifié.</p>
+    </div>
+    <button (click)="chargerProfil()" [disabled]="loading()" class="btn-secondary">Actualiser</button>
+  </div>
+
+  @if (errorMsg()) { <div class="alert-banner error">{{ errorMsg() }}</div> }
+  @if (successMsg()) { <div class="alert-banner success">{{ successMsg() }}</div> }
+
+  @if (profil(); as p) {
+    <div class="stats-grid">
+      <div class="stat-box glass-panel">
+        <span class="s-lbl">Rôle Applicatif</span>
+        <span class="s-val" style="font-size: 1.25rem;">{{ p.role }}</span>
+        <span class="s-sub">ID : <span class="id-chip">{{ p.id }}</span></span>
+      </div>
+      <div class="stat-box glass-panel">
+        <span class="s-lbl">Email</span>
+        <span class="s-val" style="font-size: 1.15rem;">{{ p.email }}</span>
+        <span class="s-sub">Statut : {{ p.actif ? 'Compte Actif' : 'Désactivé' }}</span>
+      </div>
+      @if (p.numeroAdherent) {
+        <div class="stat-box glass-panel">
+          <span class="s-lbl">Numéro Adhérent</span>
+          <span class="s-val" style="font-size: 1.3rem;">{{ p.numeroAdherent }}</span>
+          <span class="s-sub">Profil Agriculteur</span>
+        </div>
+      }
+      @if (p.matricule) {
+        <div class="stat-box glass-panel">
+          <span class="s-lbl">Matricule</span>
+          <span class="s-val" style="font-size: 1.3rem;">{{ p.matricule }}</span>
+          <span class="s-sub">Profil Chef d'Équipe</span>
+        </div>
+      }
+    </div>
+
+    <div class="content-glass-card glass-panel">
+      <div class="card-title-row">
+        <h3>Modifier mes coordonnées</h3>
+        <span class="status-pill validee">Compte vérifié</span>
+      </div>
+
+      <form (ngSubmit)="enregistrer()" class="form-grid">
+        <div class="field-group">
+          <label>Nom</label>
+          <input type="text" [(ngModel)]="nom" name="nom" required />
+        </div>
+        <div class="field-group">
+          <label>Prénom</label>
+          <input type="text" [(ngModel)]="prenom" name="prenom" required />
+        </div>
+        <div class="field-group">
+          <label>Téléphone</label>
+          <input type="text" [(ngModel)]="telephone" name="telephone" required />
+        </div>
+        <div class="field-group full-width" style="flex-direction: row; justify-content: flex-end;">
+          <button type="submit" [disabled]="saving()" class="btn-primary">
+            {{ saving() ? 'Enregistrement...' : 'Enregistrer les modifications' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  }
+</div>

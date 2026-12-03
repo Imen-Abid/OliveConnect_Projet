@@ -9,14 +9,6 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    services:
-      mongo:
-        image: mongo:7
-        env:
-          MONGO_INITDB_ROOT_USERNAME: oliveconnect
-          MONGO_INITDB_ROOT_PASSWORD: oliveconnect
-        ports:
-          - 27017:27017
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -24,5 +16,31 @@ jobs:
           distribution: temurin
           java-version: 17
           cache: maven
+
+      # GitHub Actions' declarative `services:` block has no way to pass
+      # --replSet to the container, so MongoDB is started as an explicit step
+      # instead — a single-node replica set, matching local dev (see
+      # docker-compose.yml), so transactional code behaves the same in CI.
+      - name: Start MongoDB (single-node replica set)
+        run: |
+          docker run -d --name mongo -p 27017:27017 \
+            -e MONGO_INITDB_ROOT_USERNAME=oliveconnect \
+            -e MONGO_INITDB_ROOT_PASSWORD=oliveconnect \
+            -e MONGO_INITDB_DATABASE=oliveconnect \
+            mongo:7 --replSet rs0 --bind_ip_all
+
+      - name: Wait for MongoDB and initiate replica set
+        run: |
+          for i in $(seq 1 30); do
+            if docker exec mongo mongosh --quiet -u oliveconnect -p oliveconnect \
+                --authenticationDatabase admin --eval "db.runCommand('ping').ok" >/dev/null 2>&1; then
+              break
+            fi
+            sleep 2
+          done
+          docker exec mongo mongosh --quiet -u oliveconnect -p oliveconnect \
+            --authenticationDatabase admin --eval \
+            "try { rs.status() } catch (e) { rs.initiate({_id: 'rs0', members: [{_id: 0, host: 'localhost:27017'}]}) }"
+
       - name: Build and test
         run: mvn -B verify

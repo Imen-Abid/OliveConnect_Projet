@@ -1,0 +1,73 @@
+<div class="module-page">
+  <div class="page-header-bar glass-panel">
+    <div class="head-title-group">
+      <div class="badge-tag"><span>DISPONIBILITÉS PRESSOIRS & RESSOURCES</span></div>
+      <h2>Capacité Pressoirs & Bennes Disponibles</h2>
+      <p class="page-subtitle">Vérifiez les pressoirs disponibles et trouvez les bennes adaptées avant de planifier vos tournées.</p>
+    </div>
+    <div class="head-actions">
+      <select [(ngModel)]="statutPressoir" (change)="chargerTout()" name="statutPressoir" style="background: rgba(0,0,0,0.4); color:#fff; border:1px solid rgba(255,255,255,0.2); padding:9px 14px; border-radius:12px;">
+        <option value="DISPONIBLE">DISPONIBLE</option>
+        <option value="OCCUPE">OCCUPE</option>
+        <option value="INDISPONIBLE">INDISPONIBLE</option>
+      </select>
+      <button (click)="chargerTout()" class="btn-secondary">Actualiser</button>
+    </div>
+  </div>
+
+  @if (errorMsg()) { <div class="alert-banner error">{{ errorMsg() }}</div> }
+
+  <div class="content-glass-card glass-panel">
+    <div class="card-title-row"><h3>Pressoirs ({{ statutPressoir }})</h3></div>
+    @if (pressoirs().length === 0) {
+      <div class="empty-state">Aucun pressoir avec ce statut.</div>
+    } @else {
+      <div class="table-scroll">
+        <table class="modern-table">
+          <thead><tr><th>ID</th><th>Nom</th><th>Localisation</th><th>Adresse</th><th>Capacité Totale</th><th>Statut</th></tr></thead>
+          <tbody>
+            @for (p of pressoirs(); track p.id) {
+              <tr>
+                <td><span class="id-chip">{{ p.id }}</span></td>
+                <td><strong>{{ p.nom }}</strong></td>
+                <td>{{ p.location }}</td>
+                <td>{{ p.adresse }}</td>
+                <td><strong>{{ p.capaciteTotale }} kg</strong></td>
+                <td><span class="status-pill" [class]="p.statutPressoir.toLowerCase()">{{ p.statutPressoir }}</span></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+
+  <div class="content-glass-card glass-panel">
+    <div class="card-title-row">
+      <h3>Recherche de Bennes Suffisantes</h3>
+      <form (ngSubmit)="chercherBennes()" style="display:flex; gap:8px; align-items:center;">
+        <input type="number" min="1" [(ngModel)]="quantiteMinimale" name="qteMin" style="background:rgba(0,0,0,0.35); color:#fff; border:1px solid rgba(255,255,255,0.15); padding:6px 10px; border-radius:10px; width:130px;" />
+        <button type="submit" class="btn-primary btn-sm">Filtrer ≥ kg</button>
+      </form>
+    </div>
+    @if (bennesSuffisantes().length === 0) {
+      <div class="empty-state">Aucune benne disponible avec cette capacité minimale.</div>
+    } @else {
+      <div class="table-scroll">
+        <table class="modern-table">
+          <thead><tr><th>ID</th><th>Référence</th><th>Capacité</th><th>Statut Matériel</th></tr></thead>
+          <tbody>
+            @for (b of bennesSuffisantes(); track b.id) {
+              <tr>
+                <td><span class="id-chip">{{ b.id }}</span></td>
+                <td><strong>{{ b.reference }}</strong></td>
+                <td><strong>{{ b.capacite }} kg</strong></td>
+                <td><span class="status-pill" [class]="(b.statutMateriel || 'DISPONIBLE').toLowerCase()">{{ b.statutMateriel }}</span></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>

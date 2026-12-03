@@ -1,0 +1,94 @@
+<div class="module-page">
+  <div class="page-header-bar glass-panel">
+    <div class="head-title-group">
+      <div class="badge-tag"><span>VERGERS & MATURITÉ CAPTEURS</span></div>
+      <h2>Suivi des Vergers & Indices de Maturité</h2>
+      <p class="page-subtitle">Visualisez les vergers par statut sur la carte et consultez leurs mesures de maturité.</p>
+    </div>
+    <div class="head-actions">
+      <input type="text" [(ngModel)]="searchText" name="searchText" placeholder="Rechercher verger..." style="background: rgba(0,0,0,0.4); color:#fff; border:1px solid rgba(255,255,255,0.2); padding:9px 14px; border-radius:12px;" />
+      <select [(ngModel)]="statut" (change)="charger()" name="statut" style="background: rgba(0,0,0,0.4); color:#fff; border:1px solid rgba(255,255,255,0.2); padding:9px 14px; border-radius:12px;">
+        <option value="DISPONIBLE">DISPONIBLE</option>
+        <option value="EN_ATTENTE">EN_ATTENTE</option>
+        <option value="EN_COURS_RECOLTE">EN_COURS_RECOLTE</option>
+        <option value="RECOLTE_TERMINEE">RECOLTE_TERMINEE</option>
+      </select>
+      <button (click)="charger()" [disabled]="loading()" class="btn-secondary">Actualiser</button>
+    </div>
+  </div>
+
+  @if (errorMsg()) { <div class="alert-banner error">{{ errorMsg() }}</div> }
+  @if (infoMsg()) { <div class="alert-banner info">{{ infoMsg() }}</div> }
+
+  @if (mapMarkers().length > 0) {
+    <div class="content-glass-card glass-panel">
+      <div class="card-title-row"><h3>Carte des Vergers ({{ mapMarkers().length }})</h3></div>
+      <app-olive-map
+        [markers]="mapMarkers()"
+        height="320px"
+        (markerSelected)="onMarkerClick($event)">
+      </app-olive-map>
+    </div>
+  }
+
+  <div class="content-glass-card glass-panel">
+    <div class="card-title-row">
+      <h3>Vergers en statut {{ statut }} ({{ filteredVergers().length }})</h3>
+    </div>
+    @if (filteredVergers().length === 0) {
+      <div class="empty-state">Aucun verger trouvé pour ce statut.</div>
+    } @else {
+      <div class="table-scroll">
+        <table class="modern-table">
+          <thead>
+            <tr><th>ID</th><th>Nom</th><th>Superficie</th><th>Rendement Estimé</th><th>Statut</th><th>Capteurs</th></tr>
+          </thead>
+          <tbody>
+            @for (v of filteredVergers(); track v.id) {
+              <tr>
+                <td><span class="id-chip">{{ v.id }}</span></td>
+                <td><strong class="copyable">{{ v.nom }}</strong></td>
+                <td>{{ v.superficie }} ha</td>
+                <td>{{ v.rendementEstime }} kg</td>
+                <td><span class="status-pill" [class]="v.statutVerger.toLowerCase()">{{ v.statutVerger }}</span></td>
+                <td>
+                  <button (click)="inspecterMaturite(v)" class="btn-secondary btn-sm">Mesures Maturité</button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+
+  @if (selectedVerger(); as sv) {
+    <div class="content-glass-card glass-panel">
+      <div class="card-title-row">
+        <h3>Mesures Capteurs — {{ sv.nom }}</h3>
+        @if (derniereMaturite(); as dm) {
+          <span class="status-pill validee">Dernier indice : {{ dm.indiceMaturite }}%</span>
+        }
+      </div>
+      @if (mesuresMaturite().length > 0) {
+        <div class="table-scroll">
+          <table class="modern-table">
+            <thead>
+              <tr><th>ID Mesure</th><th>Indice Maturité</th><th>Date Mesure</th><th>Capteur ID</th></tr>
+            </thead>
+            <tbody>
+              @for (m of mesuresMaturite(); track m.id) {
+                <tr>
+                  <td><span class="id-chip">{{ m.id }}</span></td>
+                  <td><strong>{{ m.indiceMaturite }} %</strong></td>
+                  <td>{{ m.dateMesure | date:'dd/MM/yyyy HH:mm' }}</td>
+                  <td><span class="id-chip">{{ m.capteurId }}</span></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  }
+</div>

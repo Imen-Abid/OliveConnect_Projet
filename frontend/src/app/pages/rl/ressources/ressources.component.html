@@ -1,0 +1,119 @@
+<div class="module-page">
+  <div class="page-header-bar glass-panel">
+    <div class="head-title-group">
+      <div class="badge-tag"><span>RESSOURCES</span></div>
+      <h2>Ouvriers & Matériel Agricole</h2>
+      <p class="page-subtitle">Créez des ouvriers, tracteurs, bennes et équipements, et mettez à jour la disponibilité.</p>
+    </div>
+    <div class="head-actions">
+      <input type="text" [(ngModel)]="searchText" name="searchText" placeholder="Rechercher réf, nom, immat..." style="background: rgba(0,0,0,0.4); color:#fff; border:1px solid rgba(255,255,255,0.2); padding:9px 14px; border-radius:12px;" />
+      <select [(ngModel)]="filtreStatut" name="filtreStatut" style="background: rgba(0,0,0,0.4); color:#fff; border:1px solid rgba(255,255,255,0.2); padding:9px 14px; border-radius:12px;">
+        <option value="TOUS">Tous les statuts</option>
+        <option value="DISPONIBLE">DISPONIBLE</option>
+        <option value="INDISPONIBLE">INDISPONIBLE</option>
+        <option value="AFFECTEE">AFFECTEE</option>
+        <option value="EN_PANNE">EN_PANNE</option>
+      </select>
+      <select [(ngModel)]="typeFiltre" (change)="charger()" name="typeFiltre" style="background: rgba(0,0,0,0.4); color:#fff; border:1px solid rgba(255,255,255,0.2); padding:9px 14px; border-radius:12px;">
+        <option value="MATERIEL">MATERIEL (Tracteurs, Bennes, Équipements)</option>
+        <option value="OUVRIER">OUVRIER</option>
+      </select>
+      <button (click)="charger()" [disabled]="loading()" class="btn-secondary">Actualiser</button>
+    </div>
+  </div>
+
+  @if (errorMsg()) { <div class="alert-banner error">{{ errorMsg() }}</div> }
+  @if (successMsg()) { <div class="alert-banner success">{{ successMsg() }}</div> }
+
+  <div class="content-glass-card glass-panel">
+    <div class="card-title-row">
+      <h3>Ajouter une Ressource</h3>
+      <div class="row-actions">
+        <button (click)="createTab.set('OUVRIER')" [class]="createTab() === 'OUVRIER' ? 'btn-primary btn-sm' : 'btn-secondary btn-sm'">Ouvrier</button>
+        <button (click)="createTab.set('TRACTEUR')" [class]="createTab() === 'TRACTEUR' ? 'btn-primary btn-sm' : 'btn-secondary btn-sm'">Tracteur</button>
+        <button (click)="createTab.set('BENNE')" [class]="createTab() === 'BENNE' ? 'btn-primary btn-sm' : 'btn-secondary btn-sm'">Benne</button>
+        <button (click)="createTab.set('EQUIPEMENT')" [class]="createTab() === 'EQUIPEMENT' ? 'btn-primary btn-sm' : 'btn-secondary btn-sm'">Équipement</button>
+      </div>
+    </div>
+
+    @switch (createTab()) {
+      @case ('OUVRIER') {
+        <form (ngSubmit)="creerOuvrier()" class="form-grid">
+          <div class="field-group"><label>Référence *</label><input [(ngModel)]="ouvRef" name="ouvRef" placeholder="OUV-001" required /></div>
+          <div class="field-group"><label>Nom *</label><input [(ngModel)]="ouvNom" name="ouvNom" required /></div>
+          <div class="field-group"><label>Prénom *</label><input [(ngModel)]="ouvPrenom" name="ouvPrenom" required /></div>
+          <div class="field-group"><label>Rôle / Spécialité *</label><input [(ngModel)]="ouvRole" name="ouvRole" required /></div>
+          <div class="field-group full-width" style="flex-direction:row; justify-content:flex-end;">
+            <button type="submit" class="btn-primary">Créer Ouvrier</button>
+          </div>
+        </form>
+      }
+      @case ('TRACTEUR') {
+        <form (ngSubmit)="creerTracteur()" class="form-grid">
+          <div class="field-group"><label>Référence *</label><input [(ngModel)]="trRef" name="trRef" placeholder="TR-002" required /></div>
+          <div class="field-group"><label>Immatriculation *</label><input [(ngModel)]="trImmat" name="trImmat" placeholder="210 TN 889" required /></div>
+          <div class="field-group full-width" style="flex-direction:row; justify-content:flex-end;">
+            <button type="submit" class="btn-primary">Créer Tracteur</button>
+          </div>
+        </form>
+      }
+      @case ('BENNE') {
+        <form (ngSubmit)="creerBenne()" class="form-grid">
+          <div class="field-group"><label>Référence *</label><input [(ngModel)]="benRef" name="benRef" placeholder="BN-002" required /></div>
+          <div class="field-group"><label>Capacité (kg) *</label><input type="number" min="1" [(ngModel)]="benCap" name="benCap" required /></div>
+          <div class="field-group full-width" style="flex-direction:row; justify-content:flex-end;">
+            <button type="submit" class="btn-primary">Créer Benne</button>
+          </div>
+        </form>
+      }
+      @case ('EQUIPEMENT') {
+        <form (ngSubmit)="creerEquipement()" class="form-grid">
+          <div class="field-group"><label>Référence *</label><input [(ngModel)]="eqRef" name="eqRef" placeholder="EQ-001" required /></div>
+          <div class="field-group"><label>Type d'équipement *</label><input [(ngModel)]="eqType" name="eqType" required /></div>
+          <div class="field-group full-width" style="flex-direction:row; justify-content:flex-end;">
+            <button type="submit" class="btn-primary">Créer Équipement</button>
+          </div>
+        </form>
+      }
+    }
+  </div>
+
+  <div class="content-glass-card glass-panel">
+    <div class="card-title-row"><h3>Ressources {{ typeFiltre }} ({{ filteredRessources().length }})</h3></div>
+    @if (filteredRessources().length === 0) {
+      <div class="empty-state">Aucune ressource trouvée.</div>
+    } @else {
+      <div class="table-scroll">
+        <table class="modern-table">
+          <thead><tr><th>ID</th><th>Référence</th><th>Sous-type / Détails</th><th>Statut Ressource</th><th>Action</th></tr></thead>
+          <tbody>
+            @for (r of filteredRessources(); track r.id) {
+              <tr>
+                <td><span class="id-chip">{{ r.id }}</span></td>
+                <td><strong class="copyable">{{ r.reference }}</strong></td>
+                <td>
+                  @if (r.typeRessource === 'OUVRIER') {
+                    {{ r.prenom }} {{ r.nom }} ({{ r.role }})
+                  } @else {
+                    {{ r.typeMateriel }} ·
+                    @if (r.immatriculation) { Immat: {{ r.immatriculation }} }
+                    @if (r.capacite) { Capacité: {{ r.capacite }} kg }
+                    @if (r.type) { Type: {{ r.type }} }
+                  }
+                </td>
+                <td><span class="status-pill" [class]="r.statutRessource.toLowerCase()">{{ r.statutRessource }}</span></td>
+                <td>
+                  @if (r.typeRessource === 'OUVRIER') {
+                    <button (click)="toggleDispoOuvrier(r)" class="btn-secondary btn-sm">
+                      {{ r.disponibilite ? 'Marquer Indisponible' : 'Marquer Disponible' }}
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>

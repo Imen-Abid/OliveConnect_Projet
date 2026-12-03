@@ -1,0 +1,39 @@
+<div class="module-page">
+  <div class="page-header-bar glass-panel">
+    <div class="head-title-group">
+      <div class="badge-tag"><span>ADMINISTRATEUR · SUPERVISION</span></div>
+      <h2>Tableau de Bord Administrateur</h2>
+      <p class="page-subtitle">Instruction des adhésions, provisioning des comptes, pressoirs et supervision des sources externes.</p>
+    </div>
+    <div class="head-actions">
+      <button (click)="charger()" [disabled]="loading()" class="btn-secondary">Actualiser</button>
+      <a routerLink="/admin/inscriptions" class="btn-secondary">Inscriptions</a>
+      <a routerLink="/admin/comptes" class="btn-primary">Créer un Compte</a>
+    </div>
+  </div>
+
+  @if (errorMsg()) { <div class="alert-banner error">{{ errorMsg() }}</div> }
+
+  <div class="stats-grid">
+    <div class="stat-box glass-panel">
+      <span class="s-lbl">Inscriptions en Attente</span>
+      <span class="s-val">{{ inscriptions().length }}</span>
+      <span class="s-sub"><a routerLink="/admin/inscriptions" style="color: #a6f376;">Accepter / Refuser</a></span>
+    </div>
+    <div class="stat-box glass-panel">
+      <span class="s-lbl">Services Météo / Capteurs</span>
+      <span class="s-val">{{ meteoSources().length }} / {{ capteurs().length }}</span>
+      <span class="s-sub"><a routerLink="/admin/externe" style="color: #a6f376;">Voir mesures</a></span>
+    </div>
+    <div class="stat-box glass-panel">
+      <span class="s-lbl">Systèmes Pressoir</span>
+      <span class="s-val">{{ systemesPressoir().length }}</span>
+      <span class="s-sub">Sources automatiques</span>
+    </div>
+    <div class="stat-box glass-panel">
+      <span class="s-lbl">Réceptions Confirmées</span>
+      <span class="s-val">{{ receptions().length }}</span>
+      <span class="s-sub"><a routerLink="/admin/pressoirs" style="color: #a6f376;">Audit réceptions</a></span>
+    </div>
+  </div>
+</div>

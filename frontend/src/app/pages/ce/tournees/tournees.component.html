@@ -1,0 +1,147 @@
+<div class="module-page">
+  <div class="page-header-bar glass-panel">
+    <div class="head-title-group">
+      <div class="badge-tag"><span>CHEF D'ÉQUIPE</span></div>
+      <h2>Mes Tournées & Exécution Terrain</h2>
+      <p class="page-subtitle">Démarrez une tournée, saisissez la quantité réelle récoltée, signalez les incidents et clôturez.</p>
+    </div>
+    <div class="head-actions">
+      <input type="text" [(ngModel)]="searchText" name="searchText" placeholder="Rechercher date ou ID..." style="background: rgba(0,0,0,0.4); color:#fff; border:1px solid rgba(255,255,255,0.2); padding:9px 14px; border-radius:12px;" />
+      <select [(ngModel)]="filtreStatut" name="filtreStatut" style="background: rgba(0,0,0,0.4); color:#fff; border:1px solid rgba(255,255,255,0.2); padding:9px 14px; border-radius:12px;">
+        <option value="TOUS">Tous les statuts</option>
+        <option value="PLANIFIEE">PLANIFIEE</option>
+        <option value="EN_COURS">EN_COURS</option>
+        <option value="TERMINEE">TERMINEE</option>
+        <option value="ANNULEE">ANNULEE</option>
+      </select>
+      <button (click)="exporterTourneesCsv()" class="btn-secondary">Export CSV</button>
+      <button (click)="charger()" [disabled]="loading()" class="btn-secondary">Actualiser</button>
+    </div>
+  </div>
+
+  @if (errorMsg()) { <div class="alert-banner error">{{ errorMsg() }}</div> }
+  @if (successMsg()) { <div class="alert-banner success">{{ successMsg() }}</div> }
+
+  <div class="content-glass-card glass-panel">
+    <div class="card-title-row"><h3>Tournées qui me sont affectées ({{ filteredTournees().length }})</h3></div>
+    @if (filteredTournees().length === 0) {
+      <div class="empty-state">Aucune tournée affectée à votre profil Chef d'Équipe.</div>
+    } @else {
+      <div class="table-scroll">
+        <table class="modern-table">
+          <thead><tr><th>ID</th><th>Date Prévue</th><th>Demandes</th><th>Quantité</th><th>Statut</th><th>Actions</th></tr></thead>
+          <tbody>
+            @for (t of filteredTournees(); track t.id) {
+              <tr>
+                <td><span class="id-chip">{{ t.id }}</span></td>
+                <td><strong>{{ t.datePrevue }}</strong></td>
+                <td>{{ t.demandeIds.length || 0 }} collecte(s)</td>
+                <td><strong>{{ t.quantiteTotale }} kg</strong></td>
+                <td><span class="status-pill" [class]="t.statutTournee.toLowerCase()">{{ t.statutTournee }}</span></td>
+                <td>
+                  <div class="row-actions">
+                    <button (click)="selectionner(t)" class="btn-secondary btn-sm">Gérer / Détails</button>
+                    @if (t.statutTournee === 'PLANIFIEE') {
+                      <button (click)="demarrer(t)" class="btn-primary btn-sm">Démarrer</button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+
+  @if (selected(); as st) {
+    <div class="content-glass-card glass-panel">
+      <div class="card-title-row">
+        <h3>Exécution Tournée <span class="id-chip">{{ st.id }}</span></h3>
+        <div class="row-actions">
+          <button (click)="exporterFeuilleRoutePdf(st)" class="btn-secondary btn-sm">Feuille de Route PDF</button>
+          <span class="status-pill" [class]="st.statutTournee.toLowerCase()">{{ st.statutTournee }}</span>
+        </div>
+      </div>
+
+      <div class="row-actions">
+        @if (st.statutTournee === 'PLANIFIEE') {
+          <button (click)="demarrer(st)" class="btn-primary">Démarrer la Tournée</button>
+        }
+        @if (st.statutTournee === 'EN_COURS') {
+          <form (ngSubmit)="enregistrerQuantite(st)" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+            <label style="font-size:0.82rem;">Quantité récoltée (kg) :</label>
+            <input type="number" min="1" [(ngModel)]="quantiteReelle" name="qteReelle" style="background:rgba(0,0,0,0.4); color:#fff; border:1px solid rgba(255,255,255,0.2); padding:8px 12px; border-radius:10px; width:130px;" required />
+            <button type="submit" class="btn-secondary">Enregistrer Quantité</button>
+          </form>
+          <button (click)="cloturer(st)" class="btn-primary">Clôturer la Tournée</button>
+        }
+      </div>
+
+      <div class="card-title-row" style="margin-top: 10px;"><h3>Ressources Affectées ({{ affectations().length }})</h3></div>
+      @if (affectations().length === 0) {
+        <p class="page-subtitle">Aucune ressource affectée pour le moment par la logistique.</p>
+      } @else {
+        <div class="table-scroll">
+          <table class="modern-table">
+            <thead><tr><th>Affectation</th><th>Ressource ID</th><th>Date</th><th>Qté</th><th>Statut</th></tr></thead>
+            <tbody>
+              @for (a of affectations(); track a.idAffectation) {
+                <tr>
+                  <td><span class="id-chip">{{ a.idAffectation }}</span></td>
+                  <td><span class="id-chip">{{ a.ressourceId }}</span></td>
+                  <td>{{ a.dateAffectation }}</td>
+                  <td>{{ a.quantite }}</td>
+                  <td><span class="status-pill" [class]="a.statutAffectation.toLowerCase()">{{ a.statutAffectation }}</span></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+      <div class="card-title-row" style="margin-top: 10px;"><h3>Incidents Terrain</h3></div>
+      <form (ngSubmit)="signalerIncident(st)" class="form-grid" style="align-items: end;">
+        <div class="field-group">
+          <label>Description de l'incident *</label>
+          <input type="text" [(ngModel)]="incidentDesc" name="incidentDesc" placeholder="Ex: Panne hydraulique tracteur" required />
+        </div>
+        <div class="field-group">
+          <label>Gravité</label>
+          <select [(ngModel)]="incidentGravite" name="incidentGravite">
+            <option value="FAIBLE">FAIBLE</option>
+            <option value="MOYENNE">MOYENNE</option>
+            <option value="ELEVEE">ELEVEE</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <button type="submit" class="btn-danger">Signaler Incident</button>
+        </div>
+      </form>
+
+      @if (incidents().length > 0) {
+        <div class="table-scroll">
+          <table class="modern-table">
+            <thead><tr><th>ID</th><th>Description</th><th>Gravité</th><th>Date</th><th>Statut</th><th>Action</th></tr></thead>
+            <tbody>
+              @for (i of incidents(); track i.id) {
+                <tr>
+                  <td><span class="id-chip">{{ i.id }}</span></td>
+                  <td>{{ i.description }}</td>
+                  <td>{{ i.gravite }}</td>
+                  <td>{{ i.dateIncident | date:'dd/MM/yyyy HH:mm' }}</td>
+                  <td><span class="status-pill" [class]="i.statutIncident.toLowerCase()">{{ i.statutIncident }}</span></td>
+                  <td>
+                    @if (i.statutIncident !== 'RESOLU') {
+                      <button (click)="resoudreIncident(i)" class="btn-secondary btn-sm">Résoudre</button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  }
+</div>
