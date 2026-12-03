@@ -12,43 +12,13 @@
       <p class="page-subtitle">Coordination centrale de la récolte, logistique des tournées et trituration des olives.</p>
     </div>
 
-    <div class="head-actions">
-      @if (authService.isAuthenticated()) {
+    @if (authService.isAuthenticated()) {
+      <div class="head-actions">
         <a [routerLink]="authService.getDefaultRouteForRole()" class="btn-primary">
           Accéder à mon espace ({{ authService.userRole() }})
         </a>
-      } @else {
-        <a routerLink="/carte" class="btn-secondary">Consulter la carte publique</a>
-        <a routerLink="/inscription" class="btn-secondary">Demander mon adhésion</a>
-        <a routerLink="/login" class="btn-primary">Se connecter</a>
-      }
-    </div>
-  </div>
-
-  <div class="stats-grid">
-    <div class="stat-box glass-panel">
-      <span class="s-lbl">Serveur Coopérative</span>
-      <span class="s-val">
-        @switch (backendStatus()) {
-          @case ('up') { Connectée }
-          @case ('down') { Hors ligne }
-          @default { Vérification... }
-        }
-      </span>
-      <span class="s-sub">État du serveur en direct</span>
-    </div>
-
-    <div class="stat-box glass-panel">
-      <span class="s-lbl">Vergers Visibles (Rayon 250 km)</span>
-      <span class="s-val">{{ publicVergersCount() ?? '—' }}</span>
-      <span class="s-sub">Données en temps réel</span>
-    </div>
-
-    <div class="stat-box glass-panel">
-      <span class="s-lbl">Acteurs de la Filière</span>
-      <span class="s-val">6 Profils</span>
-      <span class="s-sub">Agriculteur, Collecte, Chef d'équipe, Logistique, Pressoir, Admin</span>
-    </div>
+      </div>
+    }
   </div>
 
   <div class="content-glass-card glass-panel">
