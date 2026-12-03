@@ -1,0 +1,1 @@
+{"indexes":[{"v":{"$numberInt":"2"},"key":{"_id":{"$numberInt":"1"}},"name":"_id_"},{"v":{"$numberInt":"2"},"key":{"email":{"$numberInt":"1"}},"name":"email","unique":true},{"v":{"$numberInt":"2"},"key":{"roleId":{"$numberInt":"1"}},"name":"roleId"}],"uuid":"849eaf81d3b24c58836ae78dcc1cb024","collectionName":"utilisateurs","type":"collection"}

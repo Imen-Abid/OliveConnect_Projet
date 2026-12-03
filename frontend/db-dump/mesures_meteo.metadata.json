@@ -1,0 +1,1 @@
+{"indexes":[{"v":{"$numberInt":"2"},"key":{"_id":{"$numberInt":"1"}},"name":"_id_"},{"v":{"$numberInt":"2"},"key":{"sourceId":{"$numberInt":"1"},"dateMesure":{"$numberInt":"-1"}},"name":"source_dateMesure_idx"}],"uuid":"81a241bd06ba435a8c02a48e743e6c87","collectionName":"mesures_meteo","type":"collection"}
