@@ -1,5 +1,6 @@
 package com.oliveconnect.security;
 
+import lombok.extern.slf4j.Slf4j;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
@@ -18,6 +19,7 @@ import java.util.Date;
  * one avoided database read per request, for every request. The trade-off: a
  * role change doesn't take effect until the user's current token expires.
  */
+@Slf4j
 @Component
 public class JwtService {
 
@@ -25,6 +27,12 @@ public class JwtService {
     private final long dureeValiditeMs;
 
     public JwtService(@Value("${jwt.secret}") String secret, @Value("${jwt.expiration-ms}") long dureeValiditeMs) {
+        if (secret.contains("a-ne-jamais-utiliser-en-production")) {
+            // The default from application.yml: fine on a developer machine, but it's public (it's in
+            // the repository). The "prod" profile has no default, so production can't end up here.
+            log.warn("JWT signé avec le secret de DÉVELOPPEMENT (public). Définissez JWT_SECRET et "
+                    + "SPRING_PROFILES_ACTIVE=prod pour un vrai déploiement.");
+        }
         this.cleSignature = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
         this.dureeValiditeMs = dureeValiditeMs;
     }

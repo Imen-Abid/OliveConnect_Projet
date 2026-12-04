@@ -13,22 +13,6 @@ export interface UserSession {
   token: string;
 }
 
-export interface DevAccountOption {
-  role: RoleName;
-  label: string;
-  email: string;
-  motDePasse: string;
-}
-
-export const DEV_ACCOUNTS: DevAccountOption[] = [
-  { role: 'AGRICULTEUR', label: 'Agriculteur', email: 'mouldi.trabelsi@oliveconnect.tn', motDePasse: 'password123' },
-  { role: 'RESPONSABLE_COLLECTE', label: 'Resp. Collecte', email: 'karim.mansour@oliveconnect.tn', motDePasse: 'password123' },
-  { role: 'CHEF_EQUIPE', label: 'Chef Équipe', email: 'sami.gharbi@oliveconnect.tn', motDePasse: 'password123' },
-  { role: 'RESPONSABLE_LOGISTIQUE', label: 'Logistique', email: 'amel.jlassi@oliveconnect.tn', motDePasse: 'password123' },
-  { role: 'RESPONSABLE_PRESSOIR', label: 'Pressoir', email: 'hedi.bensalah@oliveconnect.tn', motDePasse: 'password123' },
-  { role: 'ADMINISTRATEUR', label: 'Administrateur', email: 'admin@oliveconnect.tn', motDePasse: 'password123' },
-];
-
 @Injectable({
   providedIn: 'root',
 })
@@ -51,27 +35,28 @@ export class AuthService {
         email,
         motDePasse,
       })
-      .pipe(
-        tap((res) => {
-          const session: UserSession = {
-            id: res.utilisateurId,
-            nom: res.nom,
-            prenom: res.prenom,
-            email,
-            role: res.role,
-            token: res.token,
-          };
-          this.setSession(session);
-        })
-      );
+      .pipe(tap((res) => this.ouvrirSession(res, email)));
   }
 
-  loginAsDevRole(role: RoleName): Observable<ConnexionReponse> {
-    const account = DEV_ACCOUNTS.find((a) => a.role === role);
-    if (!account) {
-      throw new Error(`Compte de test introuvable pour le rôle ${role}`);
-    }
-    return this.login(account.email, account.motDePasse);
+  /**
+   * Lien d'invitation (compte créé par un administrateur) : le titulaire choisit
+   * son mot de passe, le compte est activé et la session ouverte directement.
+   */
+  activerCompteParInvitation(token: string, motDePasse: string, email = ''): Observable<ConnexionReponse> {
+    return this.http
+      .post<ConnexionReponse>(`${environment.apiBaseUrl}/api/auth/activer-compte`, { token, motDePasse })
+      .pipe(tap((res) => this.ouvrirSession(res, email)));
+  }
+
+  private ouvrirSession(res: ConnexionReponse, email: string): void {
+    this.setSession({
+      id: res.utilisateurId,
+      nom: res.nom,
+      prenom: res.prenom,
+      email,
+      role: res.role,
+      token: res.token,
+    });
   }
 
   updateCurrentUserNames(nom: string, prenom: string): void {

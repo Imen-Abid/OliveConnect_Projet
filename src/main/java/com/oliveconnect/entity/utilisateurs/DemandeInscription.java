@@ -8,6 +8,7 @@ import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
 
 /**
@@ -52,4 +53,28 @@ public class DemandeInscription {
 
     /** Set once an Administrateur decides on it; null while EN_ATTENTE. */
     private String administrateurId;
+
+    // ---- Email verification (statut EMAIL_NON_VERIFIE only; all cleared once verified) ----
+
+    /** BCrypt hash of the 6-digit code emailed to the applicant -- the code itself is never stored. */
+    private String codeVerificationHash;
+
+    /** The code stops working after this instant (a few minutes after it was sent). */
+    private Instant codeExpiration;
+
+    /** Wrong codes typed for the current code; at the limit the code is burnt and a new one must be requested. */
+    private Integer tentativesCode;
+
+    /** When the last code was sent -- enforces a short wait between two "renvoyer le code". */
+    private Instant dernierEnvoiCode;
+
+    /**
+     * TTL index: MongoDB deletes the document by itself once this instant has
+     * passed. Set only while the email is unverified, so an abandoned request
+     * (or one made with someone else's email) disappears and frees the email
+     * address again. Removed (null) as soon as the email is verified, which
+     * takes the document out of the TTL index's reach.
+     */
+    @Indexed(expireAfter = "0s")
+    private Instant expireAt;
 }

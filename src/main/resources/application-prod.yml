@@ -1,0 +1,16 @@
+# Production profile: start the API with SPRING_PROFILES_ACTIVE=prod.
+#
+# Secrets have NO default here on purpose: if JWT_SECRET isn't set, Spring
+# can't resolve ${JWT_SECRET} and the application refuses to start, instead
+# of silently signing tokens with the public development secret from
+# application.yml (anyone who has read this repository could forge an
+# administrator token with it).
+jwt:
+  # At least 32 characters (HS256 needs a 256-bit key). Generate one with e.g.
+  #   openssl rand -base64 48
+  secret: ${JWT_SECRET}
+
+app:
+  mail:
+    # Never print emails (verification codes, invitation links) in production logs.
+    journaliser-contenu: false

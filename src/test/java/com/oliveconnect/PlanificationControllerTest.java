@@ -99,6 +99,29 @@ class PlanificationControllerTest {
     }
 
     @Test
+    void severalResourcesWithoutAPlateCanCoexistButTwoTractorsCannotShareOne() throws Exception {
+        Compte logistique = creerCompteEtConnecter("RESPONSABLE_LOGISTIQUE", "RL", "Index");
+
+        // Bennes/ouvriers have no immatriculation: they must not collide with each other.
+        for (int i = 0; i < 2; i++) {
+            mockMvc.perform(post("/api/ressources/ouvriers").header("Authorization", "Bearer " + logistique.token())
+                            .contentType("application/json")
+                            .content(objectMapper.writeValueAsString(Map.of("reference", "OUV-IDX-" + i, "nom", "Ben", "prenom", "Ali" + i, "role", "RECOLTEUR"))))
+                    .andExpect(status().isCreated());
+        }
+
+        String plaque = "999TN" + System.nanoTime();
+        mockMvc.perform(post("/api/ressources/tracteurs").header("Authorization", "Bearer " + logistique.token())
+                        .contentType("application/json")
+                        .content(objectMapper.writeValueAsString(Map.of("reference", "TR-IDX-1", "immatriculation", plaque))))
+                .andExpect(status().isCreated());
+        mockMvc.perform(post("/api/ressources/tracteurs").header("Authorization", "Bearer " + logistique.token())
+                        .contentType("application/json")
+                        .content(objectMapper.writeValueAsString(Map.of("reference", "TR-IDX-2", "immatriculation", plaque))))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
     void ressourceCreationIsResponsableLogistiqueOnlyButDisponibilitesAreSharedWithResponsableCollecte() throws Exception {
         Compte logistique = creerCompteEtConnecter("RESPONSABLE_LOGISTIQUE", "RL", "Ressource");
         Compte rc = creerCompteEtConnecter("RESPONSABLE_COLLECTE", "RC", "Ressource");

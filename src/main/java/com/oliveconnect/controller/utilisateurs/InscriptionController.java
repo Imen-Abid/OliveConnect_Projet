@@ -21,9 +21,10 @@ import java.util.List;
 
 /**
  * V05/A01 "demander une inscription" (public, a Visitor with no account yet)
- * + its AD-side review queue and decision. soumettre() is listed as
- * permitAll in SecurityConfig alongside /api/auth/** -- everything else here
- * stays behind the default authenticated+@PreAuthorize wall.
+ * + its AD-side review queue and decision. soumettre(), verifierEmail() and
+ * renvoyerCode() are listed as permitAll in SecurityConfig alongside
+ * /api/auth/** -- everything else here stays behind the default
+ * authenticated+@PreAuthorize wall.
  */
 @RestController
 @RequestMapping("/api/inscriptions")
@@ -43,6 +44,18 @@ public class InscriptionController {
         DemandeInscription demande = demandeInscriptionService.soumettre(requete.nom(), requete.prenom(),
                 requete.email(), requete.telephone(), requete.motDePasse(), requete.adresse(), requete.commentaire());
         return InscriptionReponse.depuis(demande);
+    }
+
+    /** Public: the applicant types the 6-digit code from the email. Moves the demande to EN_ATTENTE (the admin's queue). */
+    @PostMapping("/verifier-email")
+    public InscriptionReponse verifierEmail(@Valid @RequestBody VerificationEmailRequest requete) {
+        return InscriptionReponse.depuis(demandeInscriptionService.verifierEmail(requete.email(), requete.code()));
+    }
+
+    /** Public: sends a new code (the previous one stops working). Limited to one per minute. */
+    @PostMapping("/renvoyer-code")
+    public InscriptionReponse renvoyerCode(@Valid @RequestBody RenvoiCodeRequest requete) {
+        return InscriptionReponse.depuis(demandeInscriptionService.renvoyerCode(requete.email()));
     }
 
     @GetMapping("/en-attente")

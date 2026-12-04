@@ -11,7 +11,7 @@
         <span>DEMANDE D'ADHÉSION</span>
       </div>
       <h2>Demander une Inscription Agriculteur</h2>
-      <p class="page-subtitle">Crée une demande en statut <code>EN_ATTENTE</code> pour validation par l'administrateur.</p>
+      <p class="page-subtitle">Confirmez votre adresse email avec le code reçu : votre demande est ensuite transmise à l'administrateur pour validation.</p>
     </div>
     <div class="head-actions">
       <a routerLink="/login" class="btn-secondary">Déjà inscrit ? Se connecter</a>
@@ -21,56 +21,109 @@
   @if (errorMsg()) {
     <div class="alert-banner error">{{ errorMsg() }}</div>
   }
+  @if (infoMsg()) {
+    <div class="alert-banner info">{{ infoMsg() }}</div>
+  }
 
-  @if (submittedResult(); as res) {
-    <div class="alert-banner success">
-      <div>
-        Demande enregistrée avec succès pour <strong>{{ res.prenom }} {{ res.nom }}</strong> ({{ res.email }}) —
-        Statut : <strong>{{ res.statut }}</strong> · Réf : <span class="id-chip">{{ res.id }}</span>
+  <div class="etapes">
+    <span class="etape" [class.active]="etape() === 'formulaire'" [class.faite]="etape() !== 'formulaire'">1. Vos informations</span>
+    <span class="etape" [class.active]="etape() === 'code'" [class.faite]="etape() === 'termine'">2. Code reçu par email</span>
+    <span class="etape" [class.active]="etape() === 'termine'">3. Validation par l'administrateur</span>
+  </div>
+
+  @if (etape() === 'formulaire') {
+    <div class="content-glass-card glass-panel">
+      <div class="card-title-row">
+        <h3>Coordonnées du Candidat Adhérent</h3>
+        <button type="button" class="btn-link" (click)="allerALaSaisieDuCode()">J'ai déjà reçu un code</button>
       </div>
+
+      <form (ngSubmit)="onSubmit()" class="form-grid">
+        <div class="field-group">
+          <label>Nom *</label>
+          <input type="text" [(ngModel)]="nom" name="nom" placeholder="ex: Khelil" required />
+        </div>
+        <div class="field-group">
+          <label>Prénom *</label>
+          <input type="text" [(ngModel)]="prenom" name="prenom" placeholder="ex: Fatma" required />
+        </div>
+        <div class="field-group">
+          <label>Adresse Email * (un code de vérification y sera envoyé)</label>
+          <input type="email" [(ngModel)]="email" name="email" placeholder="ex: fatma.khelil@olive.tn" required />
+        </div>
+        <div class="field-group">
+          <label>Téléphone *</label>
+          <input type="text" [(ngModel)]="telephone" name="telephone" placeholder="ex: 22445566" required />
+        </div>
+        <div class="field-group">
+          <label>Mot de passe * (min. 8 caractères)</label>
+          <input type="password" [(ngModel)]="motDePasse" name="motDePasse" minlength="8" placeholder="Minimum 8 caractères" required />
+        </div>
+        <div class="field-group">
+          <label>Adresse *</label>
+          <input type="text" [(ngModel)]="adresse" name="adresse" placeholder="ex: Route de Gabès Km 6, Sfax" required />
+        </div>
+        <div class="field-group full-width">
+          <label>Commentaire (surface, variétés, remarques)</label>
+          <textarea [(ngModel)]="commentaire" name="commentaire" rows="3" placeholder="Ex: 10 hectares d'oliviers Chemlali à Sfax Nord"></textarea>
+        </div>
+        <div class="field-group full-width" style="flex-direction: row; justify-content: flex-end;">
+          <button type="submit" [disabled]="submitting()" class="btn-primary">
+            {{ submitting() ? 'Envoi en cours...' : 'Recevoir mon code de vérification' }}
+          </button>
+        </div>
+      </form>
     </div>
   }
 
-  <div class="content-glass-card glass-panel">
-    <div class="card-title-row">
-      <h3>Coordonnées du Candidat Adhérent</h3>
-      <span class="status-pill en_attente">Validation Admin requise</span>
-    </div>
+  @if (etape() === 'code') {
+    <div class="content-glass-card glass-panel code-card">
+      <div class="card-title-row">
+        <h3>Confirmez votre adresse email</h3>
+        <span class="status-pill en_attente">Email non vérifié</span>
+      </div>
 
-    <form (ngSubmit)="onSubmit()" class="form-grid">
-      <div class="field-group">
-        <label>Nom *</label>
-        <input type="text" [(ngModel)]="nom" name="nom" placeholder="ex: Khelil" required />
+      <form (ngSubmit)="verifierCode()" class="code-form">
+        <div class="field-group">
+          <label>Adresse Email</label>
+          <input type="email" [(ngModel)]="email" name="emailCode" required />
+        </div>
+        <div class="field-group">
+          <label>Code à 6 chiffres</label>
+          <input class="code-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7"
+                 placeholder="••••••" [ngModel]="code" (ngModelChange)="onCodeInput($event)" name="code" required />
+        </div>
+
+        <div class="code-actions">
+          <button type="submit" [disabled]="submitting() || code.length !== 6 || !email.trim()" class="btn-primary">
+            {{ submitting() ? 'Vérification...' : 'Vérifier mon email' }}
+          </button>
+          <button type="button" class="btn-secondary" [disabled]="attenteRenvoi() > 0 || !email.trim()" (click)="renvoyerCode()">
+            {{ attenteRenvoi() > 0 ? 'Renvoyer le code (' + attenteRenvoi() + ' s)' : 'Renvoyer le code' }}
+          </button>
+        </div>
+      </form>
+
+      <p class="code-aide">
+        Pas reçu ? Vérifiez vos spams. Après 5 codes incorrects, demandez-en un nouveau.
+        Une demande non confirmée est supprimée automatiquement après 24 h.
+        <button type="button" class="btn-link" (click)="recommencer()">Modifier mes informations</button>
+      </p>
+    </div>
+  }
+
+  @if (etape() === 'termine' && submittedResult(); as res) {
+    <div class="content-glass-card glass-panel">
+      <div class="alert-banner success">
+        <div>
+          Email confirmé ! La demande de <strong>{{ res.prenom }} {{ res.nom }}</strong> ({{ res.email }}) est transmise à
+          l'administrateur — Statut : <strong>{{ res.statut }}</strong> · Réf : <span class="id-chip">{{ res.id }}</span>
+        </div>
       </div>
-      <div class="field-group">
-        <label>Prénom *</label>
-        <input type="text" [(ngModel)]="prenom" name="prenom" placeholder="ex: Fatma" required />
+      <p class="code-aide">Vous pourrez vous connecter avec votre email et votre mot de passe dès que l'administrateur aura accepté votre demande.</p>
+      <div class="code-actions">
+        <a routerLink="/" class="btn-secondary">Retour à l'accueil</a>
       </div>
-      <div class="field-group">
-        <label>Adresse Email *</label>
-        <input type="email" [(ngModel)]="email" name="email" placeholder="ex: fatma.khelil@olive.tn" required />
-      </div>
-      <div class="field-group">
-        <label>Téléphone *</label>
-        <input type="text" [(ngModel)]="telephone" name="telephone" placeholder="ex: 22445566" required />
-      </div>
-      <div class="field-group">
-        <label>Mot de passe * (min. 8 caractères)</label>
-        <input type="password" [(ngModel)]="motDePasse" name="motDePasse" minlength="8" placeholder="Minimum 8 caractères" required />
-      </div>
-      <div class="field-group">
-        <label>Adresse *</label>
-        <input type="text" [(ngModel)]="adresse" name="adresse" placeholder="ex: Route de Gabès Km 6, Sfax" required />
-      </div>
-      <div class="field-group full-width">
-        <label>Commentaire (surface, variétés, remarques)</label>
-        <textarea [(ngModel)]="commentaire" name="commentaire" rows="3" placeholder="Ex: 10 hectares d'oliviers Chemlali à Sfax Nord"></textarea>
-      </div>
-      <div class="field-group full-width" style="flex-direction: row; justify-content: flex-end;">
-        <button type="submit" [disabled]="submitting()" class="btn-primary">
-          {{ submitting() ? 'Envoi en cours...' : 'Soumettre ma demande d’inscription' }}
-        </button>
-      </div>
-    </form>
-  </div>
+    </div>
+  }
 </div>

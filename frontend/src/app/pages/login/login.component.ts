@@ -14,8 +14,8 @@ import { formatApiError } from '../../core/utils/error-utils';
   styleUrl: './login.component.css',
 })
 export class LoginComponent {
-  email = 'karim.mansour@oliveconnect.tn';
-  motDePasse = 'password123';
+  email = '';
+  motDePasse = '';
   errorMessage = signal<string | null>(null);
   isLoading = signal(false);
 

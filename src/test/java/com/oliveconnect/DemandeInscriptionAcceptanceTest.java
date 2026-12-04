@@ -7,15 +7,22 @@ import com.oliveconnect.entity.utilisateurs.Utilisateur;
 import com.oliveconnect.exception.RessourceIntrouvableException;
 import com.oliveconnect.repository.utilisateurs.DemandeInscriptionRepository;
 import com.oliveconnect.repository.utilisateurs.UtilisateurRepository;
+import com.oliveconnect.service.email.EmailService;
 import com.oliveconnect.service.utilisateurs.DemandeInscriptionService;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 
 /**
  * Permanent regression coverage for the first @Transactional code in the
@@ -31,6 +38,7 @@ class DemandeInscriptionAcceptanceTest {
     @Autowired private DemandeInscriptionRepository demandeInscriptionRepository;
     @Autowired private UtilisateurRepository utilisateurRepository;
     @Autowired private PasswordEncoder passwordEncoder;
+    @MockBean private EmailService emailService;
 
     @Test
     void soumettreThenAccepterCreatesAgriculteurAtomicallyWithoutDoubleHashing() {
@@ -39,8 +47,15 @@ class DemandeInscriptionAcceptanceTest {
 
         DemandeInscription demande = demandeInscriptionService.soumettre(
                 "Ben Ali", "Ahmed", email, "22111222", motDePasseClair, "Sfax", "Test");
-        assertEquals(StatutDemandeInscription.EN_ATTENTE, demande.getStatut());
+        assertEquals(StatutDemandeInscription.EMAIL_NON_VERIFIE, demande.getStatut());
         assertNotEquals(motDePasseClair, demande.getMotDePasse(), "password must be hashed, never stored in clear");
+
+        ArgumentCaptor<String> code = ArgumentCaptor.forClass(String.class);
+        verify(emailService).envoyerCodeVerification(eq(email), any(), code.capture(), anyLong());
+        assertNotEquals(code.getValue(), demande.getCodeVerificationHash(), "the code must be hashed, never stored in clear");
+        demande = demandeInscriptionService.verifierEmail(email, code.getValue());
+        assertEquals(StatutDemandeInscription.EN_ATTENTE, demande.getStatut());
+        assertNull(demande.getExpireAt(), "a verified request must leave the TTL index");
 
         Agriculteur agriculteur = demandeInscriptionService.accepter(demande.getId(), "admin-test-id");
 

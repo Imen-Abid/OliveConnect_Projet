@@ -195,3 +195,72 @@
   border-color: rgba(120, 214, 60, 0.5);
   box-shadow: 0 0 0 3px rgba(120, 214, 60, 0.12);
 }
+
+/* ---- Étapes + saisie du code de vérification ---- */
+.etapes {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.etape {
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.etape.active {
+  color: #0b170c;
+  background: var(--lime-accent);
+  border-color: var(--lime-accent);
+}
+
+.etape.faite {
+  color: var(--lime-accent);
+  border-color: var(--lime-accent);
+}
+
+.code-card {
+  max-width: 560px;
+}
+
+.code-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.code-input {
+  font-size: 1.6rem !important;
+  letter-spacing: 0.5em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.code-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.code-aide {
+  margin-top: 14px;
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.btn-link {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--lime-accent);
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+}

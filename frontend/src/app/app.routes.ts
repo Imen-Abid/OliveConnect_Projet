@@ -17,6 +17,11 @@ export const routes: Routes = [
     path: 'inscription',
     loadComponent: () => import('./pages/public/inscription/inscription.component').then((m) => m.InscriptionComponent),
   },
+  {
+    // Lien d'invitation reçu par email (compte créé par un administrateur)
+    path: 'activer-compte',
+    loadComponent: () => import('./pages/public/activer-compte/activer-compte.component').then((m) => m.ActiverCompteComponent),
+  },
   { path: 'login', component: LoginComponent },
 
   // TRANSVERSAL (Tout utilisateur authentifié)

@@ -13,6 +13,7 @@ import java.util.Map;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -43,6 +44,39 @@ class AuthenticationTest {
                         .contentType("application/json")
                         .content(objectMapper.writeValueAsString(Map.of("email", email, "motDePasse", "mauvais"))))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void afterFiveWrongPasswordsTheEmailIsBlockedEvenWithTheRightPassword() throws Exception {
+        String email = "brute-force-" + System.nanoTime() + "@example.com";
+        compteService.creerChefEquipe("X", "Y", email, "000", "bonmotdepasse", "CHEF-BF-" + System.nanoTime());
+
+        for (int i = 0; i < 5; i++) {
+            mockMvc.perform(post("/api/auth/login").contentType("application/json")
+                            .content(objectMapper.writeValueAsString(Map.of("email", email, "motDePasse", "mauvais-" + i))))
+                    .andExpect(status().isUnauthorized());
+        }
+        // Blocked now -- the right password doesn't help, and the email's case doesn't get around it.
+        mockMvc.perform(post("/api/auth/login").contentType("application/json")
+                        .content(objectMapper.writeValueAsString(Map.of("email", email.toUpperCase(), "motDePasse", "bonmotdepasse"))))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().exists("Retry-After"));
+    }
+
+    @Test
+    void emailIsCaseInsensitiveForLoginAndUniqueness() throws Exception {
+        String email = "Casse-" + System.nanoTime() + "@Example.COM";
+        compteService.creerChefEquipe("X", "Y", email, "000", "bonmotdepasse", "CHEF-CASE-" + System.nanoTime());
+
+        // Stored in lowercase, found whatever the case typed at login.
+        org.junit.jupiter.api.Assertions.assertTrue(utilisateurService.trouverParEmail(email.toLowerCase()).isPresent());
+        mockMvc.perform(post("/api/auth/login").contentType("application/json")
+                        .content(objectMapper.writeValueAsString(Map.of("email", "  " + email.toUpperCase() + " ", "motDePasse", "bonmotdepasse"))))
+                .andExpect(status().isOk());
+
+        // Same address with a different case is a duplicate.
+        org.junit.jupiter.api.Assertions.assertThrows(com.oliveconnect.exception.ConflitMetierException.class,
+                () -> compteService.creerChefEquipe("X", "Y", email.toLowerCase(), "000", "autre-mdp-123", "CHEF-CASE2-" + System.nanoTime()));
     }
 
     @Test

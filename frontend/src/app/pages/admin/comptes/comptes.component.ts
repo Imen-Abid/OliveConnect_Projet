@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { UtilisateursApiService } from '../../../core/services/utilisateurs-api.service';
@@ -12,13 +12,12 @@ import { formatApiError } from '../../../core/utils/error-utils';
   templateUrl: './comptes.component.html',
   styleUrl: './comptes.component.css',
 })
-export class AdminComptesComponent {
+export class AdminComptesComponent implements OnInit {
   roleSelectionne: Exclude<RoleName, 'VISITEUR'> = 'AGRICULTEUR';
   nom = '';
   prenom = '';
   email = '';
   telephone = '';
-  motDePasse = '';
   numeroAdherent = this.genererNumeroAdherent('AGRICULTEUR');
   adresse = '';
   matricule = '';
@@ -28,15 +27,46 @@ export class AdminComptesComponent {
   readonly saving = signal(false);
   readonly errorMsg = signal('');
   readonly successMsg = signal('');
-  readonly comptesSession = signal<CompteReponse[]>([
-    { id: '6b0e1625a4d7981a2706645f', nom: 'Trabelsi', prenom: 'Mouldi', email: 'mouldi.trabelsi@oliveconnect.tn', telephone: '22000001', actif: true, role: 'AGRICULTEUR', dateCreation: '', numeroAdherent: 'AGR-001' },
-    { id: '6b0e1624a4d7981a2706645e', nom: 'Mansour', prenom: 'Karim', email: 'karim.mansour@oliveconnect.tn', telephone: '22000002', actif: true, role: 'RESPONSABLE_COLLECTE', dateCreation: '' },
-    { id: '6b0e1625a4d7981a27066460', nom: 'Gharbi', prenom: 'Sami', email: 'sami.gharbi@oliveconnect.tn', telephone: '22000003', actif: true, role: 'CHEF_EQUIPE', dateCreation: '', matricule: 'CHEF-001' },
-    { id: '6b0e1625a4d7981a27066461', nom: 'Jlassi', prenom: 'Amel', email: 'amel.jlassi@oliveconnect.tn', telephone: '22000004', actif: true, role: 'RESPONSABLE_LOGISTIQUE', dateCreation: '' },
-    { id: '6b0e1626a4d7981a27066462', nom: 'Ben Salah', prenom: 'Hedi', email: 'hedi.bensalah@oliveconnect.tn', telephone: '22000005', actif: true, role: 'RESPONSABLE_PRESSOIR', dateCreation: '' },
-  ]);
+  /** Page courante de la liste des comptes (chargée depuis GET /api/utilisateurs). */
+  readonly comptes = signal<CompteReponse[]>([]);
+  readonly page = signal(0);
+  readonly totalPages = signal(0);
+  readonly total = signal(0);
+  readonly chargement = signal(false);
+  recherche = '';
+  private readonly taillePage = 20;
 
   constructor(private readonly usersApi: UtilisateursApiService) {}
+
+  ngOnInit(): void {
+    this.chargerComptes(0);
+  }
+
+  chargerComptes(page = this.page()): void {
+    this.chargement.set(true);
+    this.usersApi.listerComptes(page, this.taillePage, this.recherche).subscribe({
+      next: (res) => {
+        this.chargement.set(false);
+        this.comptes.set(res.contenu);
+        this.page.set(res.page);
+        this.totalPages.set(res.totalPages);
+        this.total.set(res.total);
+      },
+      error: (err) => {
+        this.chargement.set(false);
+        this.errorMsg.set(formatApiError(err, 'Impossible de charger la liste des comptes.'));
+      },
+    });
+  }
+
+  rechercher(): void {
+    this.chargerComptes(0);
+  }
+
+  /** Après une action sur un compte : remplace la ligne si elle est affichée. */
+  private remplacer(c: CompteReponse): void {
+    this.comptes.update((list) => list.map((x) => (x.id === c.id ? c : x)));
+  }
 
   genererNumeroAdherent(role: Exclude<RoleName, 'VISITEUR'> = this.roleSelectionne): string {
     const prefixes: Record<Exclude<RoleName, 'VISITEUR'>, string> = {
@@ -74,7 +104,6 @@ export class AdminComptesComponent {
       prenom: this.prenom.trim(),
       email: this.email.trim(),
       telephone: this.telephone.trim(),
-      motDePasse: this.motDePasse,
     };
 
     let obs$;
@@ -106,10 +135,13 @@ export class AdminComptesComponent {
     obs$.subscribe({
       next: (c) => {
         this.saving.set(false);
-        this.comptesSession.update((list) => [c, ...list]);
-        this.successMsg.set(`Compte ${c.role} créé pour ${c.prenom} ${c.nom} (${c.email})${this.numeroAdherent ? ' — N° ' + (c.numeroAdherent || this.numeroAdherent) : ''}.`);
+        this.chargerComptes(0);
+        this.successMsg.set(
+          `Compte ${c.role} créé pour ${c.prenom} ${c.nom}${c.numeroAdherent ? ' — N° ' + c.numeroAdherent : ''}. ` +
+            `Une invitation a été envoyée à ${c.email} : le compte sera actif dès que cette personne aura choisi son mot de passe.`
+        );
         this.nom = ''; this.prenom = ''; this.email = ''; this.telephone = '';
-        this.motDePasse = ''; this.adresse = ''; this.matricule = '';
+        this.adresse = ''; this.matricule = '';
         this.numeroAdherent = this.genererNumeroAdherent(this.roleSelectionne);
       },
       error: (err) => {
@@ -119,13 +151,25 @@ export class AdminComptesComponent {
     });
   }
 
+  renvoyerInvitation(id: string): void {
+    this.errorMsg.set('');
+    this.successMsg.set('');
+    this.usersApi.renvoyerInvitation(id.trim()).subscribe({
+      next: (c) => {
+        this.successMsg.set(`Nouvelle invitation envoyée à ${c.email} (l'ancien lien ne fonctionne plus).`);
+        this.remplacer(c);
+      },
+      error: (err) => this.errorMsg.set(formatApiError(err)),
+    });
+  }
+
   activer(id: string): void {
     this.errorMsg.set('');
     this.successMsg.set('');
     this.usersApi.activerCompte(id.trim()).subscribe({
       next: (c) => {
         this.successMsg.set(`Compte ${c.email} ACTIVÉ.`);
-        this.comptesSession.update((list) => list.map((x) => (x.id === c.id ? c : x)));
+        this.remplacer(c);
       },
       error: (err) => this.errorMsg.set(formatApiError(err)),
     });
@@ -137,7 +181,7 @@ export class AdminComptesComponent {
     this.usersApi.desactiverCompte(id.trim()).subscribe({
       next: (c) => {
         this.successMsg.set(`Compte ${c.email} DÉSACTIVÉ (jeton JWT révoqué immédiatement côté serveur).`);
-        this.comptesSession.update((list) => list.map((x) => (x.id === c.id ? c : x)));
+        this.remplacer(c);
       },
       error: (err) => this.errorMsg.set(formatApiError(err)),
     });

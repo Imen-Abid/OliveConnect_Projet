@@ -63,7 +63,8 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                     .requestMatchers("/api/auth/**", "/actuator/health",
                             "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
-                    .requestMatchers(HttpMethod.POST, "/api/inscriptions").permitAll()
+                    .requestMatchers(HttpMethod.POST, "/api/inscriptions",
+                            "/api/inscriptions/verifier-email", "/api/inscriptions/renvoyer-code").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/vergers/recherche").permitAll()
                     .anyRequest().authenticated())
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)

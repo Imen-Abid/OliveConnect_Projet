@@ -9,7 +9,8 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const router = inject(Router);
   const token = auth.getToken();
 
-  const isAuthEndpoint = req.url.includes('/api/auth/login');
+  // login + activer-compte: public, never send a (possibly stale) token, and a 401 there isn't an expired session.
+  const isAuthEndpoint = req.url.includes('/api/auth/');
   const cloned =
     token && !isAuthEndpoint
       ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } })

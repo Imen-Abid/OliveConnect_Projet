@@ -16,7 +16,7 @@ export type TypeRecolte = 'PLANIFIEE' | 'URGENTE';
 export type StatutDemande = 'EN_ATTENTE' | 'VALIDEE' | 'REFUSEE' | 'ANNULEE';
 export type TypeAlerte = 'MATURITE' | 'PLUIE' | 'RAVAGEUR' | 'INCIDENT';
 export type StatutAlerte = 'NOUVELLE' | 'EN_COURS' | 'TRAITEE';
-export type StatutDemandeInscription = 'EN_ATTENTE' | 'ACCEPTEE' | 'REFUSEE';
+export type StatutDemandeInscription = 'EMAIL_NON_VERIFIE' | 'EN_ATTENTE' | 'ACCEPTEE' | 'REFUSEE';
 export type StatutTournee = 'PLANIFIEE' | 'EN_COURS' | 'TERMINEE' | 'ANNULEE';
 export type TypeRessource = 'OUVRIER' | 'MATERIEL';
 export type StatutRessource = 'DISPONIBLE' | 'RESERVEE' | 'EN_MAINTENANCE';
@@ -57,6 +57,17 @@ export interface CompteReponse {
   dateCreation: string;
   numeroAdherent?: string | null;
   matricule?: string | null;
+  /** true tant que le titulaire n'a pas ouvert son lien d'invitation pour choisir son mot de passe. */
+  invitationEnAttente: boolean;
+}
+
+/** Une page de GET /api/utilisateurs (liste admin des comptes). */
+export interface PageComptesReponse {
+  contenu: CompteReponse[];
+  page: number;
+  taille: number;
+  total: number;
+  totalPages: number;
 }
 
 export interface ModifierProfilRequest {
@@ -88,11 +99,21 @@ export interface InscriptionReponse {
   administrateurId?: string | null;
 }
 
+/** Pas de mot de passe : le compte est créé inactif et le titulaire le choisit via le lien d'invitation reçu par email. */
 export interface CreationCompteRequest {
   nom: string;
   prenom: string;
   email: string;
   telephone: string;
+}
+
+export interface VerificationEmailRequest {
+  email: string;
+  code: string;
+}
+
+export interface ActivationCompteRequest {
+  token: string;
   motDePasse: string;
 }
 

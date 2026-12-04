@@ -42,6 +42,11 @@
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-actuator</artifactId>
     </dependency>
+    <!-- Verification codes (registration) and invitation links (admin-created accounts) -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-mail</artifactId>
+    </dependency>
     <!-- JWT: lightweight, since this is custom stateless auth, not a full OAuth2/OIDC resource server -->
     <dependency>
       <groupId>io.jsonwebtoken</groupId>

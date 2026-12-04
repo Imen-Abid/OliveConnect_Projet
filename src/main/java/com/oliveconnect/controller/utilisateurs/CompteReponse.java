@@ -18,13 +18,15 @@ import java.time.LocalDateTime;
 public record CompteReponse(
         String id, String nom, String prenom, String email, String telephone,
         Boolean actif, String role, LocalDateTime dateCreation,
-        String numeroAdherent, String matricule) {
+        String numeroAdherent, String matricule,
+        /** True while the account waits for its owner to open the invitation link and choose a password. */
+        boolean invitationEnAttente) {
 
     public static CompteReponse depuis(Utilisateur utilisateur, String roleNom) {
         String numeroAdherent = utilisateur instanceof Agriculteur a ? a.getNumeroAdherent() : null;
         String matricule = utilisateur instanceof ChefEquipe c ? c.getMatricule() : null;
         return new CompteReponse(utilisateur.getId(), utilisateur.getNom(), utilisateur.getPrenom(),
                 utilisateur.getEmail(), utilisateur.getTelephone(), utilisateur.getActif(), roleNom,
-                utilisateur.getDateCreation(), numeroAdherent, matricule);
+                utilisateur.getDateCreation(), numeroAdherent, matricule, utilisateur.getMotDePasse() == null);
     }
 }

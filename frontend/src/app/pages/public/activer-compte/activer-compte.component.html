@@ -1,0 +1,47 @@
+<div class="module-page">
+  <div class="page-header-bar glass-panel">
+    <div class="head-title-group">
+      <div class="badge-tag">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+        </svg>
+        <span>ACTIVATION DU COMPTE</span>
+      </div>
+      <h2>Choisissez votre mot de passe</h2>
+      <p class="page-subtitle">Un administrateur OliveConnect vous a créé un compte. Choisissez votre mot de passe pour l'activer : vous serez connecté directement.</p>
+    </div>
+  </div>
+
+  @if (!token) {
+    <div class="alert-banner error">
+      Ce lien est incomplet. Ouvrez le lien exact reçu par email, ou demandez à l'administrateur de vous renvoyer une invitation.
+    </div>
+  } @else {
+    @if (errorMsg()) {
+      <div class="alert-banner error">{{ errorMsg() }}</div>
+    }
+
+    <div class="content-glass-card glass-panel code-card">
+      <form (ngSubmit)="activer()" class="code-form">
+        <div class="field-group">
+          <label>Nouveau mot de passe * (min. 8 caractères)</label>
+          <input type="password" [(ngModel)]="motDePasse" name="motDePasse" minlength="8" autocomplete="new-password" required />
+        </div>
+        <div class="field-group">
+          <label>Confirmez le mot de passe *</label>
+          <input type="password" [(ngModel)]="confirmation" name="confirmation" autocomplete="new-password" required />
+          @if (motsDePasseDifferents) {
+            <small class="code-aide" style="margin-top: 4px;">Les deux mots de passe ne sont pas identiques.</small>
+          }
+        </div>
+        <div class="code-actions">
+          <button type="submit" class="btn-primary" [disabled]="submitting() || motDePasse.length < 8 || motDePasse !== confirmation">
+            {{ submitting() ? 'Activation...' : 'Activer mon compte' }}
+          </button>
+        </div>
+      </form>
+      <p class="code-aide">Ce lien est valable 72 heures et ne fonctionne qu'une seule fois.</p>
+    </div>
+  }
+</div>

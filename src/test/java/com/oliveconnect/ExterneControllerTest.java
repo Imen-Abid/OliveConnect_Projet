@@ -87,7 +87,7 @@ class ExterneControllerTest {
     void maturiteParVergerIsResponsableCollecteOnlyAndReturns404WithNoReadingYet() throws Exception {
         Compte rc = creerCompteEtConnecter("RESPONSABLE_COLLECTE", "RC", "Maturite");
         Compte admin = creerCompteEtConnecter("ADMINISTRATEUR", "Admin", "Maturite");
-        Verger verger = vergerService.declarerVerger("agri-maturite-" + System.nanoTime(), "Verger Maturite Test",
+        Verger verger = vergerService.declarerVerger("agri-maturite-" + System.nanoTime(), "Verger Maturite Test " + System.nanoTime(),
                 new GeoJsonPoint(10.76, 34.74), 5.0, 1000.0);
 
         mockMvc.perform(get("/api/mesures/maturite/verger/" + verger.getId() + "/derniere").header("Authorization", "Bearer " + admin.token()))
@@ -109,7 +109,7 @@ class ExterneControllerTest {
     void maturiteParCapteurIsAdministrateurOnly() throws Exception {
         Compte admin = creerCompteEtConnecter("ADMINISTRATEUR", "Admin", "Capteur");
         Compte rc = creerCompteEtConnecter("RESPONSABLE_COLLECTE", "RC", "Capteur");
-        Verger verger = vergerService.declarerVerger("agri-capteur-" + System.nanoTime(), "Verger Capteur Test",
+        Verger verger = vergerService.declarerVerger("agri-capteur-" + System.nanoTime(), "Verger Capteur Test " + System.nanoTime(),
                 new GeoJsonPoint(10.76, 34.74), 5.0, 1000.0);
         importService.importerMesureMaturite(new MesureMaturiteImportee("Capteur-VergerNord", verger.getNom(), 70.0, LocalDateTime.now()));
 

@@ -3,7 +3,7 @@
     <div class="head-title-group">
       <div class="badge-tag"><span>COMPTES UTILISATEURS</span></div>
       <h2>Provisioning & Statut des Comptes</h2>
-      <p class="page-subtitle">Créez des comptes pour les 6 profils métier et activez/désactivez des comptes (avec révocation immédiate du JWT).</p>
+      <p class="page-subtitle">Créez des comptes pour les 6 profils métier : la personne reçoit un lien par email pour choisir elle-même son mot de passe. Activez/désactivez des comptes (avec révocation immédiate du JWT).</p>
     </div>
   </div>
 
@@ -28,7 +28,6 @@
       <div class="field-group"><label>Prénom *</label><input [(ngModel)]="prenom" name="prenom" required /></div>
       <div class="field-group"><label>Email *</label><input type="email" [(ngModel)]="email" name="email" required /></div>
       <div class="field-group"><label>Téléphone *</label><input [(ngModel)]="telephone" name="telephone" required /></div>
-      <div class="field-group"><label>Mot de passe * (min. 8 car.)</label><input type="password" minlength="8" [(ngModel)]="motDePasse" name="mdp" required /></div>
 
       <div class="field-group">
         <label>Numéro Adhérent (généré selon rôle)</label>
@@ -47,14 +46,20 @@
 
       <div class="field-group full-width" style="flex-direction:row; justify-content:flex-end;">
         <button type="submit" [disabled]="saving()" class="btn-primary">
-          {{ saving() ? 'Création...' : 'Créer le compte' }}
+          {{ saving() ? 'Création...' : 'Créer le compte et envoyer l'invitation' }}
         </button>
       </div>
     </form>
   </div>
 
   <div class="content-glass-card glass-panel">
-    <div class="card-title-row"><h3>Activer / Désactiver par ID Utilisateur</h3></div>
+    <div class="card-title-row">
+      <h3>Comptes ({{ total() }})</h3>
+      <form (ngSubmit)="rechercher()" style="display:flex; gap:8px;">
+        <input [(ngModel)]="recherche" name="recherche" placeholder="Rechercher (email, nom, prénom)" style="background:rgba(0,0,0,0.35); color:#fff; border:1px solid rgba(255,255,255,0.15); padding:9px 14px; border-radius:12px; min-width:260px;" />
+        <button type="submit" class="btn-secondary btn-sm">Rechercher</button>
+      </form>
+    </div>
     <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
       <input [(ngModel)]="compteIdGestion" name="cid" placeholder="Identifiant utilisateur" style="background:rgba(0,0,0,0.35); color:#fff; border:1px solid rgba(255,255,255,0.15); padding:9px 14px; border-radius:12px; min-width:280px;" />
       <button (click)="activer(compteIdGestion)" [disabled]="!compteIdGestion" class="btn-primary btn-sm">Activer</button>
@@ -65,23 +70,43 @@
       <table class="modern-table">
         <thead><tr><th>ID</th><th>Nom</th><th>Email</th><th>Rôle</th><th>Actif</th><th>Actions</th></tr></thead>
         <tbody>
-          @for (c of comptesSession(); track c.id) {
+          @for (c of comptes(); track c.id) {
             <tr>
               <td><span class="id-chip">{{ c.id }}</span></td>
               <td><strong>{{ c.prenom }} {{ c.nom }}</strong></td>
               <td>{{ c.email }}</td>
               <td>{{ c.role }}</td>
-              <td><span class="status-pill" [class]="c.actif ? 'actif' : 'inactif'">{{ c.actif ? 'ACTIF' : 'INACTIF' }}</span></td>
+              <td>
+                @if (c.invitationEnAttente) {
+                  <span class="status-pill en_attente" title="Le titulaire n'a pas encore choisi son mot de passe">INVITATION ENVOYÉE</span>
+                } @else {
+                  <span class="status-pill" [class]="c.actif ? 'actif' : 'inactif'">{{ c.actif ? 'ACTIF' : 'INACTIF' }}</span>
+                }
+              </td>
               <td>
                 <div class="row-actions">
-                  <button (click)="activer(c.id)" class="btn-secondary btn-sm">Activer</button>
-                  <button (click)="desactiver(c.id)" class="btn-danger btn-sm">Désactiver</button>
+                  @if (c.invitationEnAttente) {
+                    <button (click)="renvoyerInvitation(c.id)" class="btn-secondary btn-sm">Renvoyer l'invitation</button>
+                  } @else {
+                    <button (click)="activer(c.id)" class="btn-secondary btn-sm">Activer</button>
+                    <button (click)="desactiver(c.id)" class="btn-danger btn-sm">Désactiver</button>
+                  }
                 </div>
               </td>
             </tr>
+          } @empty {
+            <tr><td colspan="6">{{ chargement() ? 'Chargement...' : 'Aucun compte trouvé.' }}</td></tr>
           }
         </tbody>
       </table>
     </div>
+
+    @if (totalPages() > 1) {
+      <div style="display:flex; gap:10px; align-items:center; justify-content:flex-end; margin-top:12px;">
+        <button class="btn-secondary btn-sm" [disabled]="page() === 0 || chargement()" (click)="chargerComptes(page() - 1)">Précédent</button>
+        <span>Page {{ page() + 1 }} / {{ totalPages() }}</span>
+        <button class="btn-secondary btn-sm" [disabled]="page() + 1 >= totalPages() || chargement()" (click)="chargerComptes(page() + 1)">Suivant</button>
+      </div>
+    }
   </div>
 </div>

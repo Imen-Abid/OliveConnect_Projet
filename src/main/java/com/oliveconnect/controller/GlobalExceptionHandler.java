@@ -5,6 +5,9 @@ import com.oliveconnect.exception.AccesRefuseException;
 import com.oliveconnect.exception.ConflitMetierException;
 import com.oliveconnect.exception.RequeteInvalideException;
 import com.oliveconnect.exception.RessourceIntrouvableException;
+import com.oliveconnect.exception.TropDeTentativesException;
+import org.springframework.http.HttpHeaders;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -61,6 +64,24 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(RequeteInvalideException.class)
     public ResponseEntity<Map<String, Object>> requeteInvalide(RequeteInvalideException e) {
         return corps(HttpStatus.BAD_REQUEST, e.getMessage());
+    }
+
+    /**
+     * A unique index refused the write (same immatriculation, same email...)
+     * -- the database's last line of defence when a Service didn't check
+     * first, or two requests raced. A conflict (409), not a server error (500).
+     */
+    @ExceptionHandler(DuplicateKeyException.class)
+    public ResponseEntity<Map<String, Object>> doublon(DuplicateKeyException e) {
+        return corps(HttpStatus.CONFLICT, "Cette valeur existe déjà (doublon refusé par la base de données).");
+    }
+
+    @ExceptionHandler(TropDeTentativesException.class)
+    public ResponseEntity<Map<String, Object>> tropDeTentatives(TropDeTentativesException e) {
+        ResponseEntity<Map<String, Object>> reponse = corps(HttpStatus.TOO_MANY_REQUESTS, e.getMessage());
+        return ResponseEntity.status(reponse.getStatusCode())
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(Math.max(1, e.getAttente().toSeconds())))
+                .body(reponse.getBody());
     }
 
     /** Fallback only -- see class comment. Nothing in this project throws these on purpose anymore. */

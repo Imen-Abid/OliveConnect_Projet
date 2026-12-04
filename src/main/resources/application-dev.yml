@@ -1,3 +1,9 @@
 logging:
   level:
     com.oliveconnect: DEBUG
+
+app:
+  mail:
+    # Dev only: also print every email (codes, invitation links) in the console,
+    # so they can be found even when Mailpit isn't running.
+    journaliser-contenu: true
