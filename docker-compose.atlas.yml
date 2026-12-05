@@ -1,0 +1,20 @@
+# ==============================================================================
+# OliveConnect — Optional Override for Shared MongoDB Atlas (No Local Mongo)
+#
+# Use this together with docker-compose.prod.yml when your team connects to a
+# shared MongoDB Atlas cluster via MONGODB_URI in .env.prod:
+#   docker compose --env-file .env.prod -f docker-compose.prod.yml -f docker-compose.atlas.yml up -d --build
+#
+# What this does: disables the local "mongo" and "mongo-init" containers so
+# your machine doesn't waste RAM running an unused local database.
+# ==============================================================================
+
+services:
+  mongo:
+    profiles: ["disabled"]
+
+  mongo-init:
+    profiles: ["disabled"]
+
+  backend:
+    depends_on: !reset []

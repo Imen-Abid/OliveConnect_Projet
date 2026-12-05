@@ -1,0 +1,17 @@
+.git
+.github
+.devcontainer
+.vscode
+target
+frontend/node_modules
+frontend/dist
+frontend/.angular
+descriptions
+backups
+nginx/certs/*.crt
+nginx/certs/*.key
+nginx/certs/*.pem
+nginx/logs
+*.log
+.env
+.env.prod
