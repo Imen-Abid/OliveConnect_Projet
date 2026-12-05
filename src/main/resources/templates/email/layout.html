@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="x-apple-disable-message-reformatting">
+  <meta name="color-scheme" content="dark">
+  <meta name="supported-color-schemes" content="dark">
+  <title>{{titre}}</title>
+  <!--
+    OliveConnect email layout. Mirrors the Angular app's "Agro-Business Glass"
+    theme (frontend/src/styles.css): dark olive-green surfaces, lime accent
+    #78d63c, gold #e5b03c, 24px rounded cards, lime gradient buttons.
+    Email clients ignore most CSS (no SVG, no backdrop-filter, no variables in
+    Gmail), so everything is table-based with inline styles.
+    Placeholders (double braces): titre, preheader, contenu, annee
+  -->
+</head>
+<body style="margin:0; padding:0; background-color:#0b150d; font-family:system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif; -webkit-font-smoothing:antialiased;">
+
+  <!-- Preheader: the preview line shown next to the subject in the inbox -->
+  <div style="display:none; max-height:0; overflow:hidden; mso-hide:all; font-size:1px; line-height:1px; color:#0b150d;">{{preheader}}&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;</div>
+
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#0b150d"
+         style="background-color:#0b150d; background-image:radial-gradient(circle at 50% 0%, #1d3a1f 0%, #0b150d 70%);">
+    <tr>
+      <td align="center" style="padding:40px 16px;">
+
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;">
+
+          <!-- Brand -->
+          <tr>
+            <td align="center" style="padding-bottom:24px;">
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                  <td width="42" height="42" align="center" valign="middle"
+                      style="width:42px; height:42px; background-color:#1f3a1c; border:1px solid #4f8a2c; border-radius:12px; font-size:22px; line-height:42px;">&#127807;</td>
+                  <td style="padding-left:12px;">
+                    <div style="font-size:22px; font-weight:800; color:#ffffff; letter-spacing:-0.01em; line-height:1.1;">OliveConnect</div>
+                    <div style="font-size:12px; color:#9fc3a6; letter-spacing:0.04em; line-height:1.4;">Coopérative Sfax</div>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Glass card -->
+          <tr>
+            <td bgcolor="#142416"
+                style="background-color:#142416; border:1px solid #2a3f2c; border-radius:24px; padding:36px 36px 32px; box-shadow:0 20px 50px -10px rgba(0,0,0,0.55);">
+              <!-- Lime accent bar -->
+              <div style="height:4px; width:56px; background-color:#78d63c; background-image:linear-gradient(135deg,#78d63c,#489b1c); border-radius:9999px; margin-bottom:24px; font-size:0; line-height:0;">&nbsp;</div>
+              {{contenu}}
+            </td>
+          </tr>
+
+          <!-- Footer -->
+          <tr>
+            <td align="center" style="padding:24px 12px 0; font-size:12px; line-height:1.6; color:#6f8f76;">
+              Plateforme de gestion de la récolte des olives<br>
+              Cet email a été envoyé automatiquement, merci de ne pas y répondre.<br>
+              &copy; {{annee}} OliveConnect
+            </td>
+          </tr>
+
+        </table>
+
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
