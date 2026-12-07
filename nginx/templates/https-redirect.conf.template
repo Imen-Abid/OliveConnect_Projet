@@ -1,0 +1,12 @@
+# ==============================================================================
+# [SECURITY #1] Public HTTPS port for the HTTP -> HTTPS redirect.
+#
+# Rendered at container start by the official nginx image (envsubst on
+# /etc/nginx/templates/*.template) into /etc/nginx/generated/, using the
+# HTTPS_PORT environment variable (default 443, see docker-compose.prod.yml).
+# On 443 the redirect target has no port; on any other port it gets ":<port>".
+# ==============================================================================
+map "${HTTPS_PORT}" $https_port_suffix {
+    "443"   "";
+    default ":${HTTPS_PORT}";
+}

@@ -50,6 +50,8 @@ Copy-Item .env.prod.example .env.prod
 ```
 Open `.env.prod` and set a strong `JWT_SECRET` (at least **32 random characters** — Spring Boot's `prod` profile refuses to start without it).
 
+**Port already in use?** If `docker compose up` fails with `ports are not available` (for example XAMPP/WAMP Apache on `80`/`443`, or the dev container's Mailpit on `8025`), change the host ports in `.env.prod` — `HTTP_PORT`, `HTTPS_PORT`, `MAILPIT_PORT`, `PROMETHEUS_PORT`, `GRAFANA_PORT`. When you change `HTTPS_PORT`, add the port to `APP_CORS_ALLOWED_ORIGINS` and `APP_FRONTEND_URL` too (e.g. `https://localhost:8443`). The HTTP→HTTPS redirect and the verification scripts follow these values automatically.
+
 ### Step 2: Generate a local HTTPS certificate
 ```powershell
 .\scripts\generate-certs.ps1

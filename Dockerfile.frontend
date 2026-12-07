@@ -27,8 +27,15 @@ COPY --from=build /frontend/dist/frontend/browser /usr/share/nginx/html
 COPY nginx/nginx.conf /etc/nginx/nginx.conf
 COPY nginx/snippets/ /etc/nginx/snippets/
 
+# Config templates rendered with envsubst by the image's entrypoint at start-up
+# (HTTPS_PORT -> HTTP->HTTPS redirect target). Rendered into a dedicated folder
+# included by nginx.conf, instead of the default conf.d.
+COPY nginx/templates/ /etc/nginx/templates/
+ENV NGINX_ENVSUBST_OUTPUT_DIR=/etc/nginx/generated \
+    HTTPS_PORT=443
+
 # Ensure log and cache directories exist
-RUN mkdir -p /var/log/nginx /var/cache/nginx/oliveconnect_map
+RUN mkdir -p /var/log/nginx /var/cache/nginx/oliveconnect_map /etc/nginx/generated
 
 EXPOSE 80 443
 
