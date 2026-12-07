@@ -10,8 +10,16 @@ target/
 .settings/
 *.log
 .env
+.env.prod
 .DS_Store
 node_modules/
 
 # Course handouts / assignment PDFs — personal reference material, not project source.
 descriptions/
+
+# Production deployment generated files (TLS keys, logs, DB backups)
+nginx/certs/*.crt
+nginx/certs/*.key
+nginx/certs/*.pem
+nginx/logs/*.log
+backups/

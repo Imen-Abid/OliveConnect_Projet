@@ -1,0 +1,199 @@
+# ==============================================================================
+# OliveConnect — Production / Local Demo Stack (Docker Compose + Nginx)
+#
+# Quick start:
+#   1. cp .env.prod.example .env.prod   (and set a real 32+ char JWT_SECRET)
+#   2. ./scripts/generate-certs.ps1     (or ./scripts/generate-certs.sh)
+#   3. docker compose --env-file .env.prod -f docker-compose.prod.yml up -d --build
+#
+# Architecture:
+#   Browser -> Nginx (:80/:443) -> [Static Angular] OR [Spring Boot :8081] -> [MongoDB :27017]
+#   Only Nginx (80/443) is exposed as the public application gateway.
+#   Backend (8081) and MongoDB (27017) stay hidden inside "oliveconnect_net".
+# ==============================================================================
+
+services:
+  # ----------------------------------------------------------------------------
+  # 1. Database: MongoDB 7 Single-Node Replica Set (internal network only)
+  # ----------------------------------------------------------------------------
+  mongo:
+    image: mongo:7
+    container_name: oliveconnect-prod-mongo
+    restart: unless-stopped
+    entrypoint:
+      - bash
+      - -c
+      - >
+        openssl rand -base64 756 > /tmp/keyfile &&
+        chmod 400 /tmp/keyfile &&
+        chown 999:999 /tmp/keyfile &&
+        exec docker-entrypoint.sh mongod --replSet rs0 --bind_ip_all --keyFile /tmp/keyfile
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER:-oliveconnect}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:-oliveconnect_prod_password_change_me}
+      MONGO_INITDB_DATABASE: oliveconnect
+    # Security: NO "ports:" here — MongoDB is unreachable from outside Docker.
+    volumes:
+      - mongo-prod-data:/data/db
+    networks:
+      - oliveconnect_net
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet -u \"$${MONGO_INITDB_ROOT_USERNAME}\" -p \"$${MONGO_INITDB_ROOT_PASSWORD}\" --authenticationDatabase admin --eval \"db.runCommand('ping').ok\" | grep 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  mongo-init:
+    image: mongo:7
+    restart: "no"
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      MONGO_USER: ${MONGO_USER:-oliveconnect}
+      MONGO_PASSWORD: ${MONGO_PASSWORD:-oliveconnect_prod_password_change_me}
+    entrypoint:
+      - bash
+      - -c
+      - >
+        mongosh --host mongo --quiet -u "$$MONGO_USER" -p "$$MONGO_PASSWORD"
+        --authenticationDatabase admin --eval
+        "try { rs.status(); print('replica set already initialized'); }
+        catch (e) { rs.initiate({_id: 'rs0', members: [{_id: 0, host: 'mongo:27017'}]}); print('replica set initiated'); }"
+    networks:
+      - oliveconnect_net
+
+  # ----------------------------------------------------------------------------
+  # 2. Local Demo SMTP Catcher (Mailpit)
+  #    TO REMOVE (when using a real SMTP server like Gmail):
+  #    Delete this service, remove "mailpit" from backend's depends_on, and set
+  #    MAIL_HOST / MAIL_PORT / MAIL_USERNAME / MAIL_PASSWORD in .env.prod.
+  # ----------------------------------------------------------------------------
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: oliveconnect-prod-mailpit
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8025:8025"
+    networks:
+      - oliveconnect_net
+
+  # ----------------------------------------------------------------------------
+  # 3. Backend API: Spring Boot 3 (prod profile, internal network only)
+  # ----------------------------------------------------------------------------
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: oliveconnect-prod-backend
+    restart: unless-stopped
+    depends_on:
+      mongo-init:
+        condition: service_completed_successfully
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      # Uses MONGODB_URI from .env.prod if set (e.g. shared MongoDB Atlas),
+      # otherwise falls back to the local Docker "mongo" replica set container.
+      MONGODB_URI: ${MONGODB_URI:-mongodb://${MONGO_USER:-oliveconnect}:${MONGO_PASSWORD:-oliveconnect_prod_password_change_me}@mongo:27017/oliveconnect?authSource=admin&replicaSet=rs0}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set in .env.prod (min 32 chars)}
+      APP_CORS_ALLOWED_ORIGINS: ${APP_CORS_ALLOWED_ORIGINS:-https://localhost}
+      APP_FRONTEND_URL: ${APP_FRONTEND_URL:-https://localhost}
+      MAIL_HOST: ${MAIL_HOST:-mailpit}
+      MAIL_PORT: ${MAIL_PORT:-1025}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_SMTP_AUTH: ${MAIL_SMTP_AUTH:-false}
+      MAIL_SMTP_STARTTLS: ${MAIL_SMTP_STARTTLS:-false}
+      APP_MAIL_FROM: ${APP_MAIL_FROM:-OliveConnect <no-reply@oliveconnect.tn>}
+      # Part D Supervision: allow Prometheus to scrape /actuator/prometheus inside
+      # oliveconnect_net (Nginx still blocks /actuator/prometheus externally with 403).
+      APP_ACTUATOR_PERMIT_PROMETHEUS: "true"
+    # Security: NO "ports:" here — Spring Boot is only reached via Nginx (or Prometheus internally).
+    networks:
+      - oliveconnect_net
+
+  # ----------------------------------------------------------------------------
+  # 4. Frontal Web Server & Reverse Proxy: Nginx + Angular Production Bundle
+  # ----------------------------------------------------------------------------
+  nginx:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    container_name: oliveconnect-prod-nginx
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      # TLS certificates (generated by scripts/generate-certs.* or Let's Encrypt)
+      - ./nginx/certs:/etc/nginx/certs:ro
+      # Persistent access & error logs on host for inspection / supervision
+      - ./nginx/logs:/var/log/nginx
+    networks:
+      - oliveconnect_net
+
+  # ============================================================================
+  # PART D — SUPERVISION STACK (Prometheus + Nginx Exporter + Grafana)
+  # TO REMOVE SUPERVISION: delete the 3 services below and "grafana-data" volume.
+  # ============================================================================
+  nginx-exporter:
+    image: nginx/nginx-prometheus-exporter:1.3.0
+    container_name: oliveconnect-prod-nginx-exporter
+    restart: unless-stopped
+    depends_on:
+      nginx:
+        condition: service_healthy
+    command:
+      - "--nginx.scrape-uri=http://nginx:8080/stub_status"
+    networks:
+      - oliveconnect_net
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    container_name: oliveconnect-prod-prometheus
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+      nginx-exporter:
+        condition: service_started
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    # Bound to localhost only (admin supervision UI)
+    ports:
+      - "127.0.0.1:9090:9090"
+    networks:
+      - oliveconnect_net
+
+  grafana:
+    image: grafana/grafana-oss:11.3.0
+    container_name: oliveconnect-prod-grafana
+    restart: unless-stopped
+    depends_on:
+      prometheus:
+        condition: service_started
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-oliveconnect_grafana}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - grafana-data:/var/lib/grafana
+    # Bound to localhost only (admin supervision dashboard)
+    ports:
+      - "127.0.0.1:3000:3000"
+    networks:
+      - oliveconnect_net
+
+networks:
+  oliveconnect_net:
+    driver: bridge
+
+volumes:
+  mongo-prod-data:
+  prometheus-data:
+  grafana-data:

@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: OliveConnect
+    orgId: 1
+    folder: OliveConnect
+    type: file
+    disableDeletion: false
+    editable: true
+    options:
+      path: /etc/grafana/provisioning/dashboards

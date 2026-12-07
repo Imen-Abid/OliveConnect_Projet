@@ -48,11 +48,14 @@ public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final List<String> corsAllowedOrigins;
+    private final boolean permitPrometheus;
 
     public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter,
-                           @Value("${app.cors.allowed-origins:http://localhost:4200}") List<String> corsAllowedOrigins) {
+                           @Value("${app.cors.allowed-origins:http://localhost:4200}") List<String> corsAllowedOrigins,
+                           @Value("${app.actuator.permit-prometheus:false}") boolean permitPrometheus) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
         this.corsAllowedOrigins = corsAllowedOrigins;
+        this.permitPrometheus = permitPrometheus;
     }
 
     @Bean
@@ -60,13 +63,19 @@ public class SecurityConfig {
         http.csrf(AbstractHttpConfigurer::disable)
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-            .authorizeHttpRequests(auth -> auth
-                    .requestMatchers("/api/auth/**", "/actuator/health",
+            .authorizeHttpRequests(auth -> {
+                    auth.requestMatchers("/api/auth/**", "/actuator/health",
                             "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
-                    .requestMatchers(HttpMethod.POST, "/api/inscriptions",
+                        .requestMatchers(HttpMethod.POST, "/api/inscriptions",
                             "/api/inscriptions/verifier-email", "/api/inscriptions/renvoyer-code").permitAll()
-                    .requestMatchers(HttpMethod.GET, "/api/vergers/recherche").permitAll()
-                    .anyRequest().authenticated())
+                        .requestMatchers(HttpMethod.GET, "/api/vergers/recherche").permitAll();
+                    // Enabled only inside the private Docker network for Prometheus scraping
+                    // (Nginx blocks /actuator/prometheus publicly with HTTP 403).
+                    if (permitPrometheus) {
+                        auth.requestMatchers("/actuator/prometheus").permitAll();
+                    }
+                    auth.anyRequest().authenticated();
+            })
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
             // Without this, Spring Security's default entry point for a request with
             // NO credentials at all returns 403, not 401 -- indistinguishable from an
