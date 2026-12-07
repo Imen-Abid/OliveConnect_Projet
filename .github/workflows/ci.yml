@@ -21,13 +21,19 @@ jobs:
       # --replSet to the container, so MongoDB is started as an explicit step
       # instead — a single-node replica set, matching local dev (see
       # docker-compose.yml), so transactional code behaves the same in CI.
+      # With auth enabled (root user), mongod refuses to start a replica set
+      # without a keyFile: generate one inside the container, exactly like
+      # docker-compose.yml does.
       - name: Start MongoDB (single-node replica set)
         run: |
           docker run -d --name mongo -p 27017:27017 \
             -e MONGO_INITDB_ROOT_USERNAME=oliveconnect \
             -e MONGO_INITDB_ROOT_PASSWORD=oliveconnect \
             -e MONGO_INITDB_DATABASE=oliveconnect \
-            mongo:7 --replSet rs0 --bind_ip_all
+            --entrypoint bash \
+            mongo:7 -c 'openssl rand -base64 756 > /tmp/keyfile &&
+              chmod 400 /tmp/keyfile && chown 999:999 /tmp/keyfile &&
+              exec docker-entrypoint.sh mongod --replSet rs0 --bind_ip_all --keyFile /tmp/keyfile'
 
       - name: Wait for MongoDB and initiate replica set
         run: |
