@@ -100,7 +100,10 @@ class VergersControllerTest {
                 .andExpect(status().isForbidden());
         mockMvc.perform(get("/api/demandes-recolte/en-attente").header("Authorization", "Bearer " + rcToken))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.id == '" + demandeId + "')]").exists());
+                .andExpect(jsonPath("$[?(@.id == '" + demandeId + "')]").exists())
+                // The RC sees who and where, not bare ids ("Prénom Nom": seConnecter takes nom, then prénom).
+                .andExpect(jsonPath("$[?(@.id == '" + demandeId + "')].vergerNom").value("Verger Demande"))
+                .andExpect(jsonPath("$[?(@.id == '" + demandeId + "')].agriculteurNom").value("Demande Agri"));
 
         mockMvc.perform(post("/api/demandes-recolte/" + demandeId + "/valider").header("Authorization", "Bearer " + rcToken))
                 .andExpect(status().isOk())

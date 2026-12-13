@@ -1,0 +1,31 @@
+
+/* ---- RC07/RC08 additions ---- */
+.bascule {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.sous-texte {
+  margin-top: 2px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.score {
+  display: inline-block;
+  min-width: 38px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  text-align: center;
+  font-weight: 800;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.score.eleve {
+  background: rgba(248, 113, 113, 0.2);
+  color: #fca5a5;
+}

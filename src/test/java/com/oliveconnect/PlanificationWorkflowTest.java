@@ -21,6 +21,7 @@ import com.oliveconnect.service.planification.AffectationService;
 import com.oliveconnect.service.planification.IncidentService;
 import com.oliveconnect.service.planification.RessourceService;
 import com.oliveconnect.service.planification.TourneeService;
+import com.oliveconnect.service.utilisateurs.CompteService;
 import com.oliveconnect.service.vergers.DemandeRecolteService;
 import com.oliveconnect.service.vergers.VergerService;
 import org.junit.jupiter.api.Test;
@@ -53,6 +54,14 @@ class PlanificationWorkflowTest {
     @Autowired private VergerRepository vergerRepository;
     @Autowired private DemandeRecolteRepository demandeRecolteRepository;
     @Autowired private TracteurRepository tracteurRepository;
+    @Autowired private CompteService compteService;
+
+    /** planifierTournee now requires a real, active chef d'équipe account (no more made-up ids). */
+    private String creerChefEquipe() {
+        long n = System.nanoTime();
+        return compteService.creerChefEquipe("Chef", "Test", "chef-" + n + "@example.com", "20000000",
+                "motdepasse123", "CHEF-" + n).getId();
+    }
 
     @Test
     void ownershipIsEnforced() {
@@ -75,14 +84,15 @@ class PlanificationWorkflowTest {
         demandeRecolteService.valider(demande.getId(), "rc-flow");
 
         // Planifier -- transactional demande<->tournee consistency, via findAllById now.
-        Tournee tournee = tourneeService.planifierTournee("chef-flow-" + System.nanoTime(), LocalDate.now().plusDays(2), List.of(demande.getId()));
+        Tournee tournee = tourneeService.planifierTournee(creerChefEquipe(), LocalDate.now().plusDays(2), List.of(demande.getId()));
         assertEquals(StatutTournee.PLANIFIEE, tournee.getStatutTournee());
         assertEquals(800.0, tournee.getQuantiteTotale());
         DemandeRecolte demandeRechargee = demandeRecolteRepository.findById(demande.getId()).orElseThrow();
         assertEquals(tournee.getId(), demandeRechargee.getTourneeId());
 
         // Affecter un tracteur -- transactional Affectation<->Ressource.statutRessource.
-        Tracteur tracteur = ressourceService.creerTracteur("TR-FLOW-" + System.nanoTime(), "123 TN " + (System.nanoTime() % 1000));
+        // Unique plate: "% 1000" gave only 1000 values, which collided with plates left by earlier runs.
+        Tracteur tracteur = ressourceService.creerTracteur("TR-FLOW-" + System.nanoTime(), "123 TN " + System.nanoTime());
         Affectation affectation = affectationService.affecter(tournee.getId(), tracteur.getId(), LocalDate.now().plusDays(2), 800.0);
         assertEquals(StatutRessource.RESERVEE, tracteurRepository.findById(tracteur.getId()).orElseThrow().getStatutRessource());
 
@@ -91,9 +101,11 @@ class PlanificationWorkflowTest {
                 affectationService.affecter(tournee.getId(), tracteur.getId(), LocalDate.now().plusDays(2), 100.0));
         assertTrue(doubleBooking.getMessage().contains("disponible"));
 
-        // Demarrer -- verger status propagates cross-domain (also via findAllById now).
+        // Demarrer -- the vergers move to EN_COURS_RECOLTE one by one, when the
+        // chef starts on each (CE08), not when the tournée starts.
+        StatutVerger avant = vergerRepository.findById(verger.getId()).orElseThrow().getStatutVerger();
         tourneeService.demarrerTournee(tournee.getId(), tournee.getChefEquipeId());
-        assertEquals(StatutVerger.EN_COURS_RECOLTE, vergerRepository.findById(verger.getId()).orElseThrow().getStatutVerger());
+        assertEquals(avant, vergerRepository.findById(verger.getId()).orElseThrow().getStatutVerger());
 
         // Signaler + resoudre un incident.
         Incident incident = incidentService.signaler(tournee.getId(), tournee.getChefEquipeId(), "Panne mineure", "FAIBLE");
@@ -119,7 +131,7 @@ class PlanificationWorkflowTest {
                 LocalDate.now().plusDays(3), 500.0, TypeRecolte.PLANIFIEE, "test");
         demandeRecolteService.valider(demande.getId(), "rc-1");
 
-        Tournee tournee = tourneeService.planifierTournee("chef-cancel-" + System.nanoTime(), LocalDate.now().plusDays(3), List.of(demande.getId()));
+        Tournee tournee = tourneeService.planifierTournee(creerChefEquipe(), LocalDate.now().plusDays(3), List.of(demande.getId()));
         assertTrue(tournee.getDemandeIds().contains(demande.getId()));
 
         demandeRecolteService.annulerDemande(demande.getId(), agriId);

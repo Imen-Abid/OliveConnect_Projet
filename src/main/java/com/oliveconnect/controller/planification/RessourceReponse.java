@@ -21,7 +21,8 @@ public record RessourceReponse(
         String id, String reference, TypeRessource typeRessource, StatutRessource statutRessource,
         String nom, String prenom, String role, Boolean disponibilite,
         TypeMateriel typeMateriel, StatutMateriel statutMateriel,
-        String immatriculation, Double capacite, String type) {
+        String immatriculation, Double capacite, String type,
+        String description, String motifIndisponibilite) {
 
     public static RessourceReponse depuis(Ressource ressource) {
         String nom = ressource instanceof Ouvrier o ? o.getNom() : null;
@@ -36,6 +37,6 @@ public record RessourceReponse(
 
         return new RessourceReponse(ressource.getId(), ressource.getReference(), ressource.getTypeRessource(),
                 ressource.getStatutRessource(), nom, prenom, role, disponibilite, typeMateriel, statutMateriel,
-                immatriculation, capacite, type);
+                immatriculation, capacite, type, ressource.getDescription(), ressource.getMotifIndisponibilite());
     }
 }

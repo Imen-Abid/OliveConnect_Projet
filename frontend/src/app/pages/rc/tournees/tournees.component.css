@@ -195,3 +195,121 @@
   border-color: rgba(120, 214, 60, 0.5);
   box-shadow: 0 0 0 3px rgba(120, 214, 60, 0.12);
 }
+
+/* ---- RC09/RC10/RC12/RC13/RC15 additions ---- */
+.champ-entete {
+  background: rgba(0, 0, 0, 0.4);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  padding: 9px 14px;
+  border-radius: 12px;
+}
+
+.aide {
+  font-weight: 400;
+  color: var(--text-muted);
+  text-transform: none;
+}
+
+.sous-texte {
+  margin-top: 2px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.ligne-selectionnable {
+  cursor: pointer;
+}
+
+tr.selectionnee td {
+  background: rgba(132, 204, 22, 0.12);
+}
+
+.barre-validation {
+  flex-direction: row !important;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.resume {
+  color: var(--text-secondary);
+}
+
+.texte-urgent {
+  color: #f87171;
+  font-weight: 700;
+}
+
+.panneau-action {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.panneau-action.danger {
+  border-color: rgba(248, 113, 113, 0.45);
+}
+
+.panneau-action label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.panneau-action input,
+.panneau-action textarea {
+  background: rgba(0, 0, 0, 0.4);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  padding: 9px 12px;
+  border-radius: 10px;
+  font: inherit;
+}
+
+.s-val.petit {
+  font-size: 1.15rem;
+}
+
+.sous-titre {
+  margin: 10px 0 0;
+  font-size: 0.95rem;
+}
+
+.journal {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.journal li {
+  display: flex;
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 0.86rem;
+}
+
+.journal li.manuel {
+  background: rgba(132, 204, 22, 0.12);
+}
+
+.journal .heure {
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+
+.aide-alerte {
+  font-size: 0.78rem;
+  color: #fbbf24;
+}

@@ -1,15 +1,16 @@
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, OnInit, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { forkJoin } from 'rxjs';
 import { PressoirsApiService } from '../../../core/services/pressoirs-api.service';
 import { PlanificationApiService } from '../../../core/services/planification-api.service';
 import {
-  PressoirReponse,
+  CapacitePressoirReponse,
   RessourceReponse,
   StatutPressoir,
 } from '../../../core/models/api.models';
 import { formatApiError } from '../../../core/utils/error-utils';
+import { dateLocale } from '../../../core/utils/ressource-utils';
 
 @Component({
   selector: 'app-rc-pressoirs',
@@ -19,10 +20,15 @@ import { formatApiError } from '../../../core/utils/error-utils';
   styleUrl: './pressoirs.component.css',
 })
 export class RcPressoirsComponent implements OnInit {
-  statutPressoir: StatutPressoir = 'DISPONIBLE';
+  readonly statutPressoir = signal<StatutPressoir | 'TOUS'>('TOUS');
+  /** RP08: the day whose remaining capacity is shown. */
+  date = dateLocale(new Date());
   quantiteMinimale = 1000;
 
-  readonly pressoirs = signal<PressoirReponse[]>([]);
+  readonly capacites = signal<CapacitePressoirReponse[]>([]);
+  readonly pressoirs = computed(() =>
+    this.capacites().filter((c) => this.statutPressoir() === 'TOUS' || c.pressoir.statutPressoir === this.statutPressoir()),
+  );
   readonly bennesSuffisantes = signal<RessourceReponse[]>([]);
   readonly ressourcesDispo = signal<RessourceReponse[]>([]);
   readonly errorMsg = signal('');
@@ -39,17 +45,21 @@ export class RcPressoirsComponent implements OnInit {
   chargerTout(): void {
     this.errorMsg.set('');
     forkJoin({
-      pressoirs: this.pressoirsApi.listerPressoirsParStatut(this.statutPressoir),
+      capacites: this.pressoirsApi.capacites(this.date),
       bennes: this.planifApi.trouverBennesSuffisantes(this.quantiteMinimale),
       ressources: this.planifApi.listerRessourcesDisponibles(),
     }).subscribe({
       next: (res) => {
-        this.pressoirs.set(res.pressoirs);
+        this.capacites.set(res.capacites);
         this.bennesSuffisantes.set(res.bennes);
         this.ressourcesDispo.set(res.ressources);
       },
       error: (err) => this.errorMsg.set(formatApiError(err)),
     });
+  }
+
+  kg(v: number): string {
+    return `${Math.round(v).toLocaleString('fr-FR')} kg`;
   }
 
   chercherBennes(): void {

@@ -3,6 +3,7 @@ import { Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
+  MeteoSourceReponse,
   CapteurMaturiteReponse,
   MesureMaturiteReponse,
   MesureMeteoReponse,
@@ -38,6 +39,11 @@ export class ExterneApiService {
   }
 
   // Mesures Météo (ADMINISTRATEUR)
+  /** RC07: every weather source with its latest reading. */
+  meteoActuelle(): Observable<MeteoSourceReponse[]> {
+    return this.http.get<MeteoSourceReponse[]>(`${this.base}/api/mesures/meteo`);
+  }
+
   historiqueMeteo(sourceId: string): Observable<MesureMeteoReponse[]> {
     return this.http.get<MesureMeteoReponse[]>(`${this.base}/api/mesures/meteo/source/${sourceId}`);
   }

@@ -94,7 +94,9 @@ class PressoirsControllerTest {
         Compte proprietaire = creerCompteEtConnecter("RESPONSABLE_PRESSOIR", "Proprio", "Recep");
         Compte admin = creerCompteEtConnecter("ADMINISTRATEUR", "Admin", "Recep");
         String pressoirId = creerPressoir(admin.token(), "Pressoir Recep", proprietaire.id());
-        String tourneeId = tourneeRepository.save(new Tournee()).getId();
+        Tournee terminee = new Tournee();
+        terminee.setStatutTournee(com.oliveconnect.entity.enums.StatutTournee.TERMINEE);
+        String tourneeId = tourneeRepository.save(terminee).getId();
 
         Compte autreResponsable = creerCompteEtConnecter("RESPONSABLE_PRESSOIR", "Autre", "Recep");
         Map<String, Object> requeteConfirmer = Map.of("pressoirId", pressoirId, "tourneeId", tourneeId,

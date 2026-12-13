@@ -51,7 +51,8 @@ public class IncidentController {
     }
 
     @GetMapping("/tournee/{tourneeId}")
-    @PreAuthorize("hasAnyRole('CHEF_EQUIPE', 'RESPONSABLE_LOGISTIQUE')")
+    // RC13: the ResponsableCollecte follows the planned tournées, incidents included.
+    @PreAuthorize("hasAnyRole('CHEF_EQUIPE', 'RESPONSABLE_LOGISTIQUE', 'RESPONSABLE_COLLECTE')")
     public List<IncidentReponse> listerPourTournee(@PathVariable String tourneeId) {
         return incidentService.listerPourTournee(tourneeId).stream().map(IncidentReponse::depuis).toList();
     }

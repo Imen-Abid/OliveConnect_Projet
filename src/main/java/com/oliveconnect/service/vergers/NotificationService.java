@@ -42,7 +42,7 @@ public class NotificationService {
     }
 
     public List<Notification> listerNonLues(String utilisateurId) {
-        return notificationRepository.findByUtilisateurIdAndLu(utilisateurId, false);
+        return notificationRepository.findByUtilisateurIdAndLuOrderByDateEnvoiDesc(utilisateurId, false);
     }
 
     public long compterNonLues(String utilisateurId) {

@@ -19,6 +19,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.oliveconnect.service.pressoirs.CapacitePressoirService;
+
+import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -32,9 +35,31 @@ import java.util.List;
 public class PressoirController {
 
     private final PressoirService pressoirService;
+    private final CapacitePressoirService capacitePressoirService;
 
-    public PressoirController(PressoirService pressoirService) {
+    public PressoirController(PressoirService pressoirService, CapacitePressoirService capacitePressoirService) {
         this.pressoirService = pressoirService;
+        this.capacitePressoirService = capacitePressoirService;
+    }
+
+    /** RP08 for the responsable collecte: every pressoir and what it can still take on that day (default today). */
+    @GetMapping("/capacites")
+    @PreAuthorize("hasAnyRole('RESPONSABLE_COLLECTE', 'RESPONSABLE_PRESSOIR', 'ADMINISTRATEUR')")
+    public List<CapacitePressoirReponse> capacites(@RequestParam(required = false) LocalDate date) {
+        return capacitePressoirService.capacitesAu(date != null ? date : LocalDate.now()).stream()
+                .map(CapacitePressoirReponse::depuis).toList();
+    }
+
+    /** RP08 for the pressoir itself: its load day by day (default: 7 days from today). */
+    @GetMapping("/moi/previsions")
+    @PreAuthorize("hasRole('RESPONSABLE_PRESSOIR')")
+    public List<CapaciteJourReponse> mesPrevisions(@AuthenticationPrincipal UtilisateurAuthentifie responsable,
+                                                   @RequestParam(required = false) LocalDate debut,
+                                                   @RequestParam(defaultValue = "7") int jours) {
+        Pressoir pressoir = pressoirService.trouverParResponsable(responsable.id())
+                .orElseThrow(() -> new RessourceIntrouvableException("Aucun pressoir associé à ce responsable."));
+        return capacitePressoirService.previsions(pressoir, debut != null ? debut : LocalDate.now(), jours).stream()
+                .map(CapaciteJourReponse::depuis).toList();
     }
 
     @PostMapping
@@ -64,7 +89,8 @@ public class PressoirController {
     @PreAuthorize("hasRole('RESPONSABLE_PRESSOIR')")
     public PressoirReponse actualiserCapacite(@AuthenticationPrincipal UtilisateurAuthentifie responsable,
                                                @PathVariable String id, @Valid @RequestBody ActualiserCapaciteRequest requete) {
-        Pressoir pressoir = pressoirService.actualiserCapacite(id, responsable.id(), requete.nouvelleCapaciteTotale(), requete.nouveauStatut());
+        Pressoir pressoir = pressoirService.actualiserCapacite(id, responsable.id(), requete.nouvelleCapaciteTotale(), requete.nouveauStatut(),
+                requete.commentaire());
         return PressoirReponse.depuis(pressoir);
     }
 }

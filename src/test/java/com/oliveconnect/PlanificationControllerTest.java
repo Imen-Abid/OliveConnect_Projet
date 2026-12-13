@@ -186,9 +186,10 @@ class PlanificationControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.idAffectation == '" + affectationId + "')]").exists());
 
+        // Freed before the tournée took place: the affectation is cancelled, not "done".
         mockMvc.perform(post("/api/affectations/" + affectationId + "/liberer").header("Authorization", "Bearer " + logistique.token()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.statutAffectation").value("TERMINEE"));
+                .andExpect(jsonPath("$.statutAffectation").value("ANNULEE"));
     }
 
     @Test

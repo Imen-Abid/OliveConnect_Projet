@@ -3,6 +3,7 @@ package com.oliveconnect.controller.vergers;
 import com.oliveconnect.entity.enums.StatutVerger;
 import com.oliveconnect.entity.vergers.Verger;
 import com.oliveconnect.security.UtilisateurAuthentifie;
+import com.oliveconnect.service.vergers.PrioriteService;
 import com.oliveconnect.service.vergers.VergerService;
 import jakarta.validation.Valid;
 import org.springframework.data.mongodb.core.geo.GeoJsonPoint;
@@ -33,9 +34,11 @@ import java.util.List;
 public class VergerController {
 
     private final VergerService vergerService;
+    private final PrioriteService prioriteService;
 
-    public VergerController(VergerService vergerService) {
+    public VergerController(VergerService vergerService, PrioriteService prioriteService) {
         this.vergerService = vergerService;
+        this.prioriteService = prioriteService;
     }
 
     @PostMapping
@@ -72,5 +75,12 @@ public class VergerController {
     @PreAuthorize("hasRole('RESPONSABLE_COLLECTE')")
     public List<VergerReponse> listerParStatut(@RequestParam StatutVerger statut) {
         return vergerService.listerParStatut(statut).stream().map(VergerReponse::depuis).toList();
+    }
+
+    /** RC08 "Prioriser les vergers": by urgency, maturity and wished-date constraints, with the reasons. */
+    @GetMapping("/priorites")
+    @PreAuthorize("hasRole('RESPONSABLE_COLLECTE')")
+    public List<PrioriteVergerReponse> prioriser() {
+        return prioriteService.prioriserVergers().stream().map(PrioriteVergerReponse::depuis).toList();
     }
 }

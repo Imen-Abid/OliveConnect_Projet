@@ -195,3 +195,175 @@
   border-color: rgba(120, 214, 60, 0.5);
   box-shadow: 0 0 0 3px rgba(120, 214, 60, 0.12);
 }
+
+/* ---- RL06/RL08-RL10 calendar ---- */
+.bascule {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.semaine {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.jour {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 140px;
+  padding: 10px;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.jour.aujourdhui {
+  border-color: rgba(166, 243, 118, 0.55);
+}
+
+.jour-titre {
+  font-size: 0.75rem;
+  font-weight: 800;
+  text-transform: capitalize;
+  color: var(--text-secondary);
+}
+
+.carte-tournee {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.carte-tournee:hover,
+.carte-tournee.active {
+  border-color: rgba(166, 243, 118, 0.7);
+  background: rgba(132, 204, 22, 0.12);
+}
+
+.ligne-haut {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px 6px;
+}
+
+@media (max-width: 1100px) {
+  .semaine {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .jour {
+    min-height: 0;
+  }
+}
+
+.chef {
+  font-weight: 700;
+  font-size: 0.86rem;
+}
+
+.equipement {
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+}
+
+.alerte {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #fca5a5;
+}
+
+.ok {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #a6f376;
+}
+
+.vide {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.sous-texte {
+  display: block;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.sous-titre {
+  margin: 14px 0 0;
+  font-size: 0.95rem;
+}
+
+.s-val.petit {
+  font-size: 1.15rem;
+}
+
+.s-val.insuffisant {
+  color: #fca5a5;
+}
+
+.groupes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 12px;
+}
+
+.groupe {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.groupe-titre {
+  font-size: 0.75rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+}
+
+.choix {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(0, 0, 0, 0.2);
+  cursor: pointer;
+}
+
+.choix.coche {
+  border-color: rgba(166, 243, 118, 0.7);
+  background: rgba(132, 204, 22, 0.14);
+}
+
+.choix.occupe {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.barre-validation {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 6px;
+  color: var(--text-secondary);
+}

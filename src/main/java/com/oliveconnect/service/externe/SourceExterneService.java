@@ -69,14 +69,14 @@ public class SourceExterneService {
 
     /** AD08 "Superviser le serveur": every configured weather source, optionally narrowed to one status. */
     public List<ServiceMeteo> listerServicesMeteo(StatutService statut) {
-        return statut != null ? serviceMeteoRepository.findByStatut(statut) : serviceMeteoRepository.findAll();
+        return statut != null ? serviceMeteoRepository.findByStatut(statut) : serviceMeteoRepository.findAllServicesMeteo();
     }
 
     public List<CapteurMaturite> listerCapteurs() {
-        return capteurMaturiteRepository.findAll();
+        return capteurMaturiteRepository.findAllCapteurs();
     }
 
     public List<SystemePressoir> listerSystemesPressoir() {
-        return systemePressoirRepository.findAll();
+        return systemePressoirRepository.findAllSystemesPressoir();
     }
 }

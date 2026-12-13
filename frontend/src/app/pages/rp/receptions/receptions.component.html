@@ -1,106 +1,155 @@
 <div class="module-page">
   <div class="page-header-bar glass-panel">
     <div class="head-title-group">
-      <div class="badge-tag"><span>RÉCEPTIONS & PESÉES</span></div>
-      <h2>Réceptions, Pesées & Contrôle Qualité</h2>
-      <p class="page-subtitle">Pressoir associé : <strong>{{ pressoir()?.nom }}</strong> — Confirmez les livraisons et ajoutez les pesées.</p>
+      <div class="badge-tag"><span>LIVRAISONS & RÉCEPTIONS</span></div>
+      <h2>{{ pressoir()?.nom || 'Réceptions' }}</h2>
+      <p class="page-subtitle">Les tournées qui livrent votre pressoir, leur réception verger par verger et l'historique des livraisons.</p>
     </div>
     <div class="head-actions">
-      <input type="text" [(ngModel)]="searchText" name="searchText" placeholder="Rechercher ID ou tournée..." style="background: rgba(0,0,0,0.4); color:#fff; border:1px solid rgba(255,255,255,0.2); padding:9px 14px; border-radius:12px;" />
-      <select [(ngModel)]="filtreStatut" name="filtreStatut" style="background: rgba(0,0,0,0.4); color:#fff; border:1px solid rgba(255,255,255,0.2); padding:9px 14px; border-radius:12px;">
-        <option value="TOUS">Tous statuts</option>
-        <option value="CONFIRMEE">CONFIRMEE</option>
-        <option value="REFUSEE">REFUSEE</option>
-      </select>
-      <select [(ngModel)]="filtreQualite" name="filtreQualite" style="background: rgba(0,0,0,0.4); color:#fff; border:1px solid rgba(255,255,255,0.2); padding:9px 14px; border-radius:12px;">
-        <option value="TOUS">Toutes qualités</option>
-        <option value="BONNE">BONNE</option>
-        <option value="MOYENNE">MOYENNE</option>
-        <option value="INSUFFISANTE">INSUFFISANTE</option>
-      </select>
       <button (click)="exporterReceptionsCsv()" class="btn-secondary">Export CSV</button>
       <button (click)="charger()" [disabled]="loading()" class="btn-secondary">Actualiser</button>
-      <button (click)="showNewForm.set(!showNewForm())" class="btn-primary">
-        {{ showNewForm() ? 'Fermer' : 'Confirmer une Réception' }}
-      </button>
     </div>
   </div>
 
   @if (errorMsg()) { <div class="alert-banner error">{{ errorMsg() }}</div> }
   @if (successMsg()) { <div class="alert-banner success">{{ successMsg() }}</div> }
 
-  @if (showNewForm()) {
-    <div class="content-glass-card glass-panel">
-      <div class="card-title-row"><h3>Confirmer Réception d'une Tournée</h3></div>
+  <!-- RP02 -->
+  <div class="content-glass-card glass-panel">
+    <div class="card-title-row">
+      <h3>Livraisons prévues ({{ livraisons().length }})</h3>
+      <span class="aide">Les tournées en route ou terminées peuvent être réceptionnées.</span>
+    </div>
+    @if (livraisons().length === 0) {
+      <div class="empty-state">Aucune tournée n'est attendue à votre pressoir.</div>
+    } @else {
+      <div class="livraisons">
+        @for (l of livraisons(); track l.tourneeId) {
+          <div class="carte-livraison" [class.prete]="l.receptionnable" [class.choisie]="enReception()?.tourneeId === l.tourneeId">
+            <div class="ligne-haut">
+              <strong class="date">{{ jour(l.datePrevue) }}</strong>
+              <span class="status-pill" [class]="l.statutTournee.toLowerCase()">
+                {{ l.statutTournee === 'TERMINEE' ? 'Collecte terminée' : l.statutTournee === 'EN_COURS' ? 'En route' : 'Planifiée' }}
+              </span>
+            </div>
+            <span class="sous-texte">Chef d'équipe : {{ l.chefEquipeNom || '—' }}@if (l.sansPressoir) { · <em>sans pressoir désigné</em> }</span>
+            <ul class="vergers">
+              @for (c of l.collectes; track c.demandeId) {
+                <li [class.barre]="c.statut === 'NON_REALISEE'">
+                  <span>{{ c.vergerNom }} <small>— {{ c.agriculteurNom || '?' }}</small></span>
+                  <span>{{ c.statut === 'NON_REALISEE' ? 'non réalisée' : c.quantiteRecoltee != null ? kg(c.quantiteRecoltee) : '~' + kg(c.quantiteEstimee) }}</span>
+                </li>
+              }
+            </ul>
+            <div class="ligne-bas">
+              <span>Annoncé : <strong>{{ kg(l.quantiteAnnoncee) }}</strong></span>
+              <button (click)="ouvrirReception(l)" [disabled]="!l.receptionnable" class="btn-primary btn-sm"
+                      [title]="l.receptionnable ? 'Réceptionner cette livraison' : 'La tournée n\'a pas encore commencé'">Réceptionner</button>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </div>
+
+  <!-- RP03-RP06 -->
+  @if (enReception(); as l) {
+    <div id="form-reception" class="content-glass-card glass-panel">
+      <div class="card-title-row">
+        <h3>Réception de la tournée du {{ jour(l.datePrevue) }}</h3>
+        <button (click)="enReception.set(null)" class="btn-secondary btn-sm">Fermer</button>
+      </div>
+
+      <div class="row-actions">
+        <button type="button" (click)="changerMode(true)" [class]="parVerger() ? 'btn-primary btn-sm' : 'btn-secondary btn-sm'">Pesée par verger</button>
+        <button type="button" (click)="changerMode(false)" [class]="!parVerger() ? 'btn-primary btn-sm' : 'btn-secondary btn-sm'">Pesée globale</button>
+      </div>
+
+      <table class="modern-table">
+        <thead><tr><th>{{ parVerger() ? 'Verger' : 'Livraison' }}</th><th>Poids brut (kg)</th><th>Poids net (kg)</th></tr></thead>
+        <tbody>
+          @for (x of lignes(); track x.demandeId ?? 'global'; let i = $index) {
+            <tr>
+              <td><strong>{{ x.libelle }}</strong><span class="sous-texte">{{ x.detail }}</span></td>
+              <td><input type="number" min="0" class="champ-poids" [ngModel]="x.brut" (ngModelChange)="majLigne(i, 'brut', $event)"
+                         [name]="'brut' + i" [attr.aria-label]="'Poids brut ' + x.libelle" /></td>
+              <td><input type="number" min="0" class="champ-poids" [class.invalide]="x.net != null && x.brut != null && x.net > x.brut"
+                         [ngModel]="x.net" (ngModelChange)="majLigne(i, 'net', $event)" [name]="'net' + i" [attr.aria-label]="'Poids net ' + x.libelle" /></td>
+            </tr>
+          }
+        </tbody>
+        <tfoot>
+          <tr>
+            <td><strong>Total</strong> <span class="sous-texte">annoncé {{ kg(l.quantiteAnnoncee) }} · écart {{ ecart(totaux().net, l.quantiteAnnoncee) }}</span></td>
+            <td><strong>{{ kg(totaux().brut) }}</strong></td>
+            <td><strong>{{ kg(totaux().net) }}</strong></td>
+          </tr>
+        </tfoot>
+      </table>
+      @if (parVerger()) { <p class="aide">Laissez vides les vergers non pesés séparément ; vous pourrez ajouter d'autres pesées ensuite.</p> }
+
       <form (ngSubmit)="confirmerReception()" class="form-grid">
         <div class="field-group">
-          <label>Tournée ID *</label>
-          <input [(ngModel)]="tourneeId" name="tourneeId" placeholder="ID de la tournée TERMINEE" required />
-        </div>
-        <div class="field-group">
-          <label>Poids Brut (kg) *</label>
-          <input type="number" min="1" [(ngModel)]="poidsBrut" name="poidsBrut" required />
-        </div>
-        <div class="field-group">
-          <label>Poids Net (kg) *</label>
-          <input type="number" min="1" [(ngModel)]="poidsNet" name="poidsNet" required />
-        </div>
-        <div class="field-group">
-          <label>Qualité Globale *</label>
-          <select [(ngModel)]="qualiteGlobale" name="qualiteGlobale" required>
-            <option value="BONNE">BONNE</option>
-            <option value="MOYENNE">MOYENNE</option>
-            <option value="INSUFFISANTE">INSUFFISANTE</option>
+          <label for="qualite">Qualité globale *</label>
+          <select id="qualite" [(ngModel)]="qualiteGlobale" name="qualiteGlobale" required>
+            <option value="BONNE">Bonne</option>
+            <option value="MOYENNE">Moyenne</option>
+            <option value="INSUFFISANTE">Insuffisante</option>
           </select>
         </div>
-        <div class="field-group">
-          <label>Taux Olives Abîmées (%)</label>
-          <input type="number" step="0.1" min="0" [(ngModel)]="tauxOlivesAbimees" name="abimees" />
-        </div>
-        <div class="field-group">
-          <label>Taux Impuretés (%)</label>
-          <input type="number" step="0.1" min="0" [(ngModel)]="tauxImpuretes" name="impuretes" />
-        </div>
-        <div class="field-group">
-          <label>Indice Maturité</label>
-          <input type="number" min="0" [(ngModel)]="indiceMaturite" name="maturite" />
-        </div>
-        <div class="field-group">
-          <label>Observation</label>
-          <input type="text" [(ngModel)]="observation" name="observation" placeholder="Lot conforme" />
-        </div>
-        <div class="field-group full-width" style="flex-direction:row; justify-content:flex-end;">
-          <button type="submit" class="btn-primary">Confirmer la Réception</button>
+        <div class="field-group"><label for="abimees">Olives abîmées (%)</label><input id="abimees" type="number" min="0" max="100" step="0.1" [(ngModel)]="tauxOlivesAbimees" name="abimees" /></div>
+        <div class="field-group"><label for="impuretes">Impuretés (%)</label><input id="impuretes" type="number" min="0" max="100" step="0.1" [(ngModel)]="tauxImpuretes" name="impuretes" /></div>
+        <div class="field-group"><label for="maturite">Indice de maturité</label><input id="maturite" type="number" min="0" step="0.1" [(ngModel)]="indiceMaturite" name="maturite" /></div>
+        <div class="field-group full-width"><label for="obs">Observation</label><input id="obs" maxlength="500" [(ngModel)]="observation" name="observation" placeholder="Ex. : lot homogène, quelques feuilles" /></div>
+        <div class="field-group full-width barre-actions">
+          <button type="submit" [disabled]="saving()" class="btn-primary">{{ saving() ? 'Enregistrement...' : 'Confirmer la réception' }}</button>
         </div>
       </form>
     </div>
   }
 
+  <!-- RP07 -->
   <div class="content-glass-card glass-panel">
-    <div class="card-title-row"><h3>Historique des Réceptions ({{ filteredHistorique().length }})</h3></div>
-    @if (filteredHistorique().length === 0) {
-      <div class="empty-state">Aucune réception enregistrée pour ce pressoir.</div>
+    <div class="card-title-row"><h3>Historique des réceptions ({{ historiqueFiltre().length }})</h3></div>
+    <div class="filtres">
+      <label>Du <input type="date" [(ngModel)]="debut" name="debut" class="champ-entete" /></label>
+      <label>au <input type="date" [(ngModel)]="fin" name="fin" class="champ-entete" /></label>
+      <button (click)="chargerHistorique()" class="btn-secondary btn-sm">Afficher</button>
+      <select [ngModel]="filtreStatut()" (ngModelChange)="filtreStatut.set($event)" name="filtreStatut" class="champ-entete">
+        <option value="TOUS">Tous les statuts</option>
+        <option value="CONFIRMEE">Confirmées</option>
+        <option value="REFUSEE">Refusées</option>
+      </select>
+      <select [ngModel]="filtreQualite()" (ngModelChange)="filtreQualite.set($event)" name="filtreQualite" class="champ-entete">
+        <option value="TOUS">Toutes qualités</option>
+        <option value="BONNE">Bonne</option>
+        <option value="MOYENNE">Moyenne</option>
+        <option value="INSUFFISANTE">Insuffisante</option>
+      </select>
+      <input type="text" [ngModel]="recherche()" (ngModelChange)="recherche.set($event)" name="recherche" placeholder="Verger, agriculteur, chef..." class="champ-entete" />
+    </div>
+    @if (historiqueFiltre().length === 0) {
+      <div class="empty-state">Aucune réception sur cette période.</div>
     } @else {
       <div class="table-scroll">
         <table class="modern-table">
-          <thead><tr><th>ID</th><th>Date</th><th>Tournée</th><th>Brut / Net</th><th>Qualité</th><th>Pesées</th><th>Statut</th><th>Actions</th></tr></thead>
+          <thead><tr><th>Reçue le</th><th>Tournée</th><th>Vergers</th><th>Net / annoncé</th><th>Qualité</th><th>Statut</th><th>Actions</th></tr></thead>
           <tbody>
-            @for (r of filteredHistorique(); track r.id) {
-              <tr>
-                <td><span class="id-chip">{{ r.id }}</span></td>
+            @for (r of historiqueFiltre(); track r.id) {
+              <tr [class.selectionnee]="selection()?.id === r.id">
                 <td>{{ r.dateReception | date:'dd/MM/yyyy HH:mm' }}</td>
-                <td><span class="id-chip">{{ r.tourneeId }}</span></td>
-                <td>{{ r.poidsBrut }} / <strong>{{ r.poidsNet }} kg</strong></td>
-                <td><span class="status-pill" [class]="r.qualiteGlobale.toLowerCase()">{{ r.qualiteGlobale }}</span></td>
-                <td>{{ r.pesees.length || 0 }}</td>
-                <td><span class="status-pill" [class]="r.statutReception.toLowerCase()">{{ r.statutReception }}</span></td>
+                <td>{{ r.datePrevue || '—' }}<span class="sous-texte">{{ r.chefEquipeNom }}</span></td>
+                <td class="col-vergers">{{ vergers(r) }}</td>
+                <td><strong>{{ kg(r.poidsNet) }}</strong><span class="sous-texte">annoncé {{ kg(r.quantiteAnnoncee) }} · {{ ecart(r.poidsNet, r.quantiteAnnoncee) }}</span></td>
+                <td><span class="status-pill" [class]="r.qualiteGlobale.toLowerCase()">{{ libellesQualite[r.qualiteGlobale] }}</span></td>
+                <td>
+                  <span class="status-pill" [class]="r.statutReception.toLowerCase()">{{ r.statutReception }}</span>
+                  @if (r.motifRefus) { <span class="sous-texte">{{ r.motifRefus }}</span> }
+                </td>
                 <td>
                   <div class="row-actions">
-                    <button (click)="selectionner(r)" class="btn-secondary btn-sm">Pesées & Qualité</button>
+                    <button (click)="selectionner(r)" class="btn-secondary btn-sm">Détail</button>
                     <button (click)="exporterBonReceptionPdf(r)" class="btn-secondary btn-sm">Bon PDF</button>
-                    @if (r.statutReception !== 'REFUSEE') {
-                      <button (click)="refuser(r)" class="btn-danger btn-sm">Refuser</button>
-                    }
                   </div>
                 </td>
               </tr>
@@ -111,64 +160,71 @@
     }
   </div>
 
-  @if (selectedReception(); as sr) {
-    <div class="content-glass-card glass-panel">
+  @if (selection(); as r) {
+    <div id="detail-reception" class="content-glass-card glass-panel">
       <div class="card-title-row">
-        <h3>Détail Réception <span class="id-chip">{{ sr.id }}</span></h3>
-        <button (click)="selectedReception.set(null)" class="btn-secondary btn-sm">Fermer</button>
+        <h3>Réception du {{ r.dateReception | date:'dd/MM/yyyy à HH:mm' }}</h3>
+        <button (click)="selection.set(null)" class="btn-secondary btn-sm">Fermer</button>
       </div>
 
-      <div class="form-grid">
-        <form (ngSubmit)="ajouterPesee(sr)" class="stat-box glass-panel">
-          <span class="s-lbl">Ajouter une Pesée Imbriquée (POST /pesees)</span>
-          <div class="field-group" style="margin-top:8px;">
-            <label>Poids Brut (kg)</label>
-            <input type="number" min="1" [(ngModel)]="addPeseeBrut" name="apb" required />
-          </div>
-          <div class="field-group">
-            <label>Poids Net (kg)</label>
-            <input type="number" min="1" [(ngModel)]="addPeseeNet" name="apn" required />
-          </div>
-          <button type="submit" class="btn-primary btn-sm" style="margin-top:8px;">Ajouter Pesée</button>
-        </form>
+      <div class="table-scroll">
+        <table class="modern-table">
+          <thead><tr><th>Verger</th><th>Agriculteur</th><th>Récolté</th><th>Pesé (net)</th></tr></thead>
+          <tbody>
+            @for (c of r.collectes ?? []; track c.demandeId) {
+              <tr>
+                <td>{{ c.vergerNom }}</td>
+                <td>{{ c.agriculteurNom || '—' }}</td>
+                <td>{{ c.statut === 'NON_REALISEE' ? 'non réalisée' : kg(c.quantiteRecoltee ?? c.quantiteEstimee) }}</td>
+                <td>{{ kg(c.poidsNet) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
 
-        <form (ngSubmit)="majQualite(sr)" class="stat-box glass-panel">
-          <span class="s-lbl">Mettre à jour Qualité (PUT /qualite)</span>
-          <div class="field-group" style="margin-top:8px;">
-            <label>Qualité Globale</label>
-            <select [(ngModel)]="editQualite" name="eq">
-              <option value="BONNE">BONNE</option>
-              <option value="MOYENNE">MOYENNE</option>
-              <option value="INSUFFISANTE">INSUFFISANTE</option>
+      <h4 class="sous-titre">Pesées ({{ r.pesees.length }}) — total {{ kg(r.poidsBrut) }} brut, {{ kg(r.poidsNet) }} net</h4>
+      <ul class="pesees">
+        @for (p of r.pesees; track p.id) {
+          <li><span>{{ nomVerger(r, p.demandeId) }}</span><span>{{ p.datePesee | date:'dd/MM HH:mm' }}</span><span>{{ kg(p.poidsBrut) }} brut</span><strong>{{ kg(p.poidsNet) }} net</strong></li>
+        }
+      </ul>
+
+      @if (r.statutReception !== 'REFUSEE') {
+        <div class="actions-grid">
+          <div class="bloc">
+            <h4 class="sous-titre">Ajouter une pesée</h4>
+            <select [(ngModel)]="peseeDemande" name="peseeDemande" class="champ-entete" aria-label="Verger pesé">
+              <option value="">Benne complète</option>
+              @for (c of r.collectes ?? []; track c.demandeId) { <option [value]="c.demandeId">{{ c.vergerNom }}</option> }
             </select>
-          </div>
-          <div class="field-group">
-            <label>Abîmées (%) / Impuretés (%)</label>
-            <div style="display:flex; gap:8px;">
-              <input type="number" step="0.1" min="0" [(ngModel)]="editAbimees" name="ea" style="flex:1;" />
-              <input type="number" step="0.1" min="0" [(ngModel)]="editImpuretes" name="ei" style="flex:1;" />
+            <div class="row-actions">
+              <input type="number" min="0" [(ngModel)]="peseeBrut" name="peseeBrut" placeholder="Brut (kg)" class="champ-entete court" />
+              <input type="number" min="0" [(ngModel)]="peseeNet" name="peseeNet" placeholder="Net (kg)" class="champ-entete court" />
             </div>
+            <button (click)="ajouterPesee(r)" class="btn-primary btn-sm">Ajouter</button>
           </div>
-          <button type="submit" class="btn-secondary btn-sm" style="margin-top:8px;">Enregistrer Qualité</button>
-        </form>
-      </div>
-
-      @if (sr.pesees.length > 0) {
-        <div class="table-scroll">
-          <table class="modern-table">
-            <thead><tr><th>ID Pesée</th><th>Date</th><th>Poids Brut</th><th>Poids Net</th></tr></thead>
-            <tbody>
-              @for (p of sr.pesees; track p.id) {
-                <tr>
-                  <td><span class="id-chip">{{ p.id }}</span></td>
-                  <td>{{ p.datePesee | date:'dd/MM/yyyy HH:mm' }}</td>
-                  <td>{{ p.poidsBrut }} kg</td>
-                  <td><strong>{{ p.poidsNet }} kg</strong></td>
-                </tr>
-              }
-            </tbody>
-          </table>
+          <div class="bloc">
+            <h4 class="sous-titre">Corriger la qualité</h4>
+            <select [(ngModel)]="editQualite" name="editQualite" class="champ-entete" aria-label="Qualité">
+              <option value="BONNE">Bonne</option>
+              <option value="MOYENNE">Moyenne</option>
+              <option value="INSUFFISANTE">Insuffisante</option>
+            </select>
+            <div class="row-actions">
+              <input type="number" min="0" max="100" [(ngModel)]="editAbimees" name="editAbimees" placeholder="Abîmées %" class="champ-entete court" />
+              <input type="number" min="0" max="100" [(ngModel)]="editImpuretes" name="editImpuretes" placeholder="Impuretés %" class="champ-entete court" />
+            </div>
+            <button (click)="majQualite(r)" class="btn-primary btn-sm">Enregistrer</button>
+          </div>
+          <div class="bloc danger">
+            <h4 class="sous-titre">Refuser la livraison</h4>
+            <input type="text" maxlength="300" [(ngModel)]="motifRefus" name="motifRefus" placeholder="Motif (ex. : olives fermentées)" class="champ-entete" />
+            <button (click)="refuser(r)" class="btn-danger btn-sm">Refuser</button>
+          </div>
         </div>
+      } @else {
+        <p class="aide">Livraison refusée{{ r.motifRefus ? ' : ' + r.motifRefus : '' }}.</p>
       }
     </div>
   }

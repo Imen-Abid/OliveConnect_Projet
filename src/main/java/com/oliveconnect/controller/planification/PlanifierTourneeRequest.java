@@ -11,5 +11,6 @@ import java.util.List;
 public record PlanifierTourneeRequest(
         @NotBlank String chefEquipeId,
         @NotNull LocalDate datePrevue,
-        @NotEmpty List<String> demandeIds) {
+        @NotEmpty List<String> demandeIds,
+        String pressoirId) {
 }

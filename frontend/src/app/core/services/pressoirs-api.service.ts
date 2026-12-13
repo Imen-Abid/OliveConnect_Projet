@@ -8,7 +8,10 @@ import {
   ConfirmerReceptionRequest,
   CreerPressoirRequest,
   EnregistrerQualiteRequest,
-  PerformancePressoir,
+  BilanPressoir,
+  CapaciteJourReponse,
+  CapacitePressoirReponse,
+  LivraisonReponse,
   PressoirReponse,
   ReceptionReponse,
   StatutPressoir,
@@ -53,16 +56,42 @@ export class PressoirsApiService {
     return this.http.put<ReceptionReponse>(`${this.base}/api/receptions/${id}/qualite`, req);
   }
 
-  refuserReception(id: string): Observable<ReceptionReponse> {
-    return this.http.post<ReceptionReponse>(`${this.base}/api/receptions/${id}/refuser`, {});
+  refuserReception(id: string, motif?: string): Observable<ReceptionReponse> {
+    return this.http.post<ReceptionReponse>(`${this.base}/api/receptions/${id}/refuser`, { motif: motif || null });
   }
 
-  monHistoriqueReceptions(): Observable<ReceptionReponse[]> {
-    return this.http.get<ReceptionReponse[]>(`${this.base}/api/receptions/moi/historique`);
+  /** RP07: dates are optional (yyyy-MM-dd, both included). */
+  monHistoriqueReceptions(debut?: string, fin?: string): Observable<ReceptionReponse[]> {
+    let params = new HttpParams();
+    if (debut) params = params.set('debut', debut);
+    if (fin) params = params.set('fin', fin);
+    return this.http.get<ReceptionReponse[]>(`${this.base}/api/receptions/moi/historique`, { params });
   }
 
-  mesPerformances(): Observable<PerformancePressoir> {
-    return this.http.get<PerformancePressoir>(`${this.base}/api/receptions/moi/performances`);
+  /** RP10: default period is the last 30 days. */
+  mesPerformances(debut?: string, fin?: string): Observable<BilanPressoir> {
+    let params = new HttpParams();
+    if (debut) params = params.set('debut', debut);
+    if (fin) params = params.set('fin', fin);
+    return this.http.get<BilanPressoir>(`${this.base}/api/receptions/moi/performances`, { params });
+  }
+
+  /** RP02: tournées heading to my pressoir, not received yet. */
+  mesLivraisons(): Observable<LivraisonReponse[]> {
+    return this.http.get<LivraisonReponse[]>(`${this.base}/api/receptions/moi/livraisons`);
+  }
+
+  /** RP08: every pressoir and what it can still take on that day. */
+  capacites(date?: string): Observable<CapacitePressoirReponse[]> {
+    const params = date ? new HttpParams().set('date', date) : undefined;
+    return this.http.get<CapacitePressoirReponse[]>(`${this.base}/api/pressoirs/capacites`, { params });
+  }
+
+  /** RP08: my pressoir's load day by day. */
+  mesPrevisions(jours = 7): Observable<CapaciteJourReponse[]> {
+    return this.http.get<CapaciteJourReponse[]>(`${this.base}/api/pressoirs/moi/previsions`, {
+      params: new HttpParams().set('jours', jours),
+    });
   }
 
   listerReceptionsParStatut(statut: StatutReception): Observable<ReceptionReponse[]> {

@@ -3,11 +3,11 @@
     <div class="head-title-group">
       <div class="badge-tag"><span>MON PRESSOIR</span></div>
       <h2>{{ pressoir()?.nom || 'Gestion du Pressoir' }}</h2>
-      <p class="page-subtitle">Pilotez la capacité journalière, le statut du pressoir et suivez les indicateurs d'extraction.</p>
+      <p class="page-subtitle">Capacité de traitement, livraisons attendues et performances de réception.</p>
     </div>
     <div class="head-actions">
       <button (click)="charger()" [disabled]="loading()" class="btn-secondary">Actualiser</button>
-      <a routerLink="/rp/receptions" class="btn-primary">Gérer les Réceptions & Pesées</a>
+      <a routerLink="/rp/receptions" class="btn-primary">Livraisons & Réceptions ({{ livraisonsAttendues() }})</a>
     </div>
   </div>
 
@@ -17,48 +17,132 @@
   @if (pressoir(); as p) {
     <div class="stats-grid">
       <div class="stat-box glass-panel">
-        <span class="s-lbl">Capacité Totale</span>
-        <span class="s-val">{{ p.capaciteTotale }} kg</span>
-        <span class="s-sub">{{ p.location }} · {{ p.adresse }}</span>
+        <span class="s-lbl">Capacité journalière</span>
+        <span class="s-val">{{ kg(p.capaciteTotale) }}</span>
+        <span class="s-sub"><span class="status-pill" [class]="p.statutPressoir.toLowerCase()">{{ libelleStatut(p.statutPressoir) }}</span></span>
       </div>
       <div class="stat-box glass-panel">
-        <span class="s-lbl">Statut Actuel</span>
-        <span class="s-val" style="font-size:1.3rem;">{{ p.statutPressoir }}</span>
-        <span class="s-sub">ID : <span class="id-chip">{{ p.id }}</span></span>
+        <span class="s-lbl">Disponible aujourd'hui</span>
+        <span class="s-val" [class.alerte]="aujourdhui()?.disponible === 0">{{ kg(aujourdhui()?.disponible) }}</span>
+        <span class="s-sub">{{ aujourdhui()?.tauxOccupation ?? 0 }} % de la capacité engagée</span>
       </div>
       <div class="stat-box glass-panel">
-        <span class="s-lbl">Réceptions Enregistrées</span>
-        <span class="s-val">{{ perf()?.nombreReceptions ?? 0 }}</span>
-        <span class="s-sub">Calculé en temps réel</span>
+        <span class="s-lbl">Reçu aujourd'hui</span>
+        <span class="s-val">{{ kg(aujourdhui()?.chargeRecue) }}</span>
+        <span class="s-sub">+ {{ kg(aujourdhui()?.chargeAttendue) }} encore attendus</span>
       </div>
       <div class="stat-box glass-panel">
-        <span class="s-lbl">Quantité Totale Reçue</span>
-        <span class="s-val">{{ perf()?.quantiteTotale ?? 0 }} kg</span>
-        <span class="s-sub">Qualité moy. : {{ (perf()?.qualiteMoyenne ?? 0) | number:'1.1-2' }}</span>
+        <span class="s-lbl">Livraisons attendues</span>
+        <span class="s-val">{{ livraisonsAttendues() }}</span>
+        <span class="s-sub"><a routerLink="/rp/receptions">Voir les livraisons prévues</a></span>
+      </div>
+    </div>
+
+    <div class="deux-colonnes">
+      <div class="content-glass-card glass-panel">
+        <div class="card-title-row"><h3>Charge des 7 prochains jours</h3></div>
+        <div class="previsions">
+          @for (j of previsions(); track j.date) {
+            <div class="colonne-jour" [title]="kg(j.chargeRecue) + ' reçus, ' + kg(j.chargeAttendue) + ' attendus, ' + kg(j.disponible) + ' disponibles'">
+              <span class="dispo" [class.alerte]="j.disponible === 0">{{ j.ferme ? 'Fermé' : kg(j.disponible) }}</span>
+              <div class="barre">
+                <div class="ligne-capacite" [style.bottom.%]="hauteur(j.capacite, echellePrevisions())"></div>
+                <div class="pile">
+                  <div class="seg attendue" [style.height.%]="hauteur(j.chargeAttendue, echellePrevisions())"></div>
+                  <div class="seg recue" [style.height.%]="hauteur(j.chargeRecue, echellePrevisions())"></div>
+                </div>
+              </div>
+              <span class="lib-jour">{{ jour(j.date) }}</span>
+              <span class="nb">{{ j.livraisonsAttendues }} livr.</span>
+            </div>
+          }
+        </div>
+        <div class="legende">
+          <span><i class="pastille recue"></i>Reçu</span>
+          <span><i class="pastille attendue"></i>Attendu (tournées prévues)</span>
+          <span><i class="pastille capacite"></i>Capacité journalière</span>
+        </div>
+      </div>
+
+      <div class="content-glass-card glass-panel">
+        <div class="card-title-row"><h3>Mettre à jour la capacité</h3></div>
+        <form (ngSubmit)="actualiserCapacite()" class="form-colonne">
+          <div class="field-group">
+            <label for="cap">Capacité de traitement (kg / jour)</label>
+            <input id="cap" type="number" min="1" [(ngModel)]="nouvelleCapaciteTotale" name="cap" required />
+          </div>
+          <div class="field-group">
+            <label for="stat">Statut</label>
+            <select id="stat" [(ngModel)]="nouveauStatut" name="stat" required>
+              <option value="DISPONIBLE">Disponible</option>
+              <option value="OCCUPE">Occupé (saturé)</option>
+              <option value="INDISPONIBLE">Indisponible (ne reçoit plus)</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label for="note">Note pour les responsables de collecte</label>
+            <input id="note" maxlength="300" [(ngModel)]="commentaire" name="note" placeholder="Ex. : une ligne en maintenance jusqu'au 15" />
+          </div>
+          <p class="aide">Les responsables de collecte sont prévenus de chaque changement et voient la capacité disponible en planifiant leurs tournées.</p>
+          @if (p.dateMiseAJourCapacite) { <p class="aide">Dernière mise à jour : {{ p.dateMiseAJourCapacite | date:'dd/MM/yyyy HH:mm' }}</p> }
+          <button type="submit" [disabled]="saving()" class="btn-primary">{{ saving() ? 'Mise à jour...' : 'Enregistrer et communiquer' }}</button>
+        </form>
       </div>
     </div>
 
     <div class="content-glass-card glass-panel">
-      <div class="card-title-row"><h3>Actualiser Capacité & Statut</h3></div>
-      <form (ngSubmit)="actualiserCapacite()" class="form-grid" style="align-items: end;">
-        <div class="field-group">
-          <label>Nouvelle Capacité Totale (kg)</label>
-          <input type="number" min="1" [(ngModel)]="nouvelleCapaciteTotale" name="cap" required />
+      <div class="card-title-row">
+        <h3>Performances</h3>
+        <div class="row-actions">
+          <button type="button" (click)="choisirPeriode('7')" [class]="periode() === '7' ? 'btn-primary btn-sm' : 'btn-secondary btn-sm'">7 jours</button>
+          <button type="button" (click)="choisirPeriode('30')" [class]="periode() === '30' ? 'btn-primary btn-sm' : 'btn-secondary btn-sm'">30 jours</button>
+          <button type="button" (click)="choisirPeriode('SAISON')" [class]="periode() === 'SAISON' ? 'btn-primary btn-sm' : 'btn-secondary btn-sm'">Saison</button>
+          <button type="button" (click)="choisirPeriode('PERSO')" [class]="periode() === 'PERSO' ? 'btn-primary btn-sm' : 'btn-secondary btn-sm'">Période…</button>
         </div>
-        <div class="field-group">
-          <label>Nouveau Statut</label>
-          <select [(ngModel)]="nouveauStatut" name="stat" required>
-            <option value="DISPONIBLE">DISPONIBLE</option>
-            <option value="OCCUPE">OCCUPE</option>
-            <option value="INDISPONIBLE">INDISPONIBLE</option>
-          </select>
+      </div>
+      @if (periode() === 'PERSO') {
+        <div class="row-actions perso">
+          <label>Du <input type="date" [(ngModel)]="debutPerso" name="debutPerso" /></label>
+          <label>au <input type="date" [(ngModel)]="finPerso" name="finPerso" /></label>
+          <button type="button" (click)="chargerBilan()" class="btn-primary btn-sm">Afficher</button>
         </div>
-        <div class="field-group">
-          <button type="submit" [disabled]="saving()" class="btn-primary">
-            {{ saving() ? 'Mise à jour...' : 'Mettre à jour' }}
-          </button>
+      }
+      @if (bilan(); as b) {
+        <p class="aide">Du {{ jour(b.debut, true) }} au {{ jour(b.fin, true) }} ({{ b.jours }} jour(s))</p>
+        <div class="stats-grid">
+          <div class="stat-box"><span class="s-lbl">Quantité reçue (net)</span><span class="s-val">{{ kg(b.quantiteNette) }}</span><span class="s-sub">brut {{ kg(b.poidsBrut) }} · tare {{ b.tauxTare }} %</span></div>
+          <div class="stat-box"><span class="s-lbl">Réceptions</span><span class="s-val">{{ b.nombreReceptions }}</span><span class="s-sub">{{ b.nombreRefusees }} refusée(s) · taux de refus {{ b.tauxRefus }} %</span></div>
+          <div class="stat-box"><span class="s-lbl">Écart avec l'annoncé</span><span class="s-val" [class.alerte]="(b.ecartAnnonce ?? 0) < -10">{{ b.ecartAnnonce === null || b.ecartAnnonce === undefined ? '—' : (b.ecartAnnonce > 0 ? '+' : '') + b.ecartAnnonce + ' %' }}</span><span class="s-sub">annoncé {{ kg(b.quantiteAnnoncee) }} par les tournées</span></div>
+          <div class="stat-box"><span class="s-lbl">Occupation de la capacité</span><span class="s-val">{{ b.tauxOccupation }} %</span><span class="s-sub">sur {{ kg(b.capaciteSurPeriode) }} de capacité</span></div>
         </div>
-      </form>
+
+        <div class="deux-colonnes">
+          <div>
+            <h4 class="sous-titre">Qualité des olives reçues</h4>
+            @for (q of qualites; track q) {
+              <div class="ligne-qualite">
+                <span class="lib">{{ libellesQualite[q] }}</span>
+                <div class="jauge"><div class="rempli" [class]="q.toLowerCase()" [style.width.%]="partQualite(b, q)"></div></div>
+                <span class="val">{{ kg(b.kgParQualite[q]) }} · {{ b.receptionsParQualite[q] }} réc.</span>
+              </div>
+            }
+            <p class="aide">Moyennes : maturité {{ b.maturiteMoyenne ?? '—' }} · olives abîmées {{ b.tauxAbimeesMoyen ?? '—' }} % · impuretés {{ b.tauxImpuretesMoyen ?? '—' }} %</p>
+          </div>
+          <div>
+            <h4 class="sous-titre">Quantités reçues par jour</h4>
+            @if (b.quantiteNette === 0) {
+              <div class="empty-state">Aucune réception sur cette période.</div>
+            } @else {
+              <div class="histo">
+                @for (j of b.parJour; track j.date) {
+                  <div class="histo-barre" [style.height.%]="hauteur(j.quantiteNette, maxJour())" [title]="j.date + ' : ' + kg(j.quantiteNette) + ' (' + j.receptions + ' réception(s))'"></div>
+                }
+              </div>
+              <div class="histo-axes"><span>{{ b.debut }}</span><span>{{ b.fin }}</span></div>
+            }
+          </div>
+        </div>
+      }
     </div>
   }
 </div>

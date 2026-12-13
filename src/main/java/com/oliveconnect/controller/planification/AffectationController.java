@@ -33,6 +33,15 @@ public class AffectationController {
                 requete.tourneeId(), requete.ressourceId(), requete.dateAffectation(), requete.quantite()));
     }
 
+    /** RL08-RL10 from the calendar: several resources for one tournée, all or nothing. */
+    @PostMapping("/lot")
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasRole('RESPONSABLE_LOGISTIQUE')")
+    public List<AffectationReponse> affecterPlusieurs(@Valid @RequestBody AffecterLotRequest requete) {
+        return affectationService.affecterPlusieurs(requete.tourneeId(), requete.ressourceIds()).stream()
+                .map(AffectationReponse::depuis).toList();
+    }
+
     @PostMapping("/{id}/liberer")
     @PreAuthorize("hasRole('RESPONSABLE_LOGISTIQUE')")
     public AffectationReponse liberer(@PathVariable String id) {

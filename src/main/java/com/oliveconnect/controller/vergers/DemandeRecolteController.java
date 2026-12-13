@@ -3,6 +3,7 @@ package com.oliveconnect.controller.vergers;
 import com.oliveconnect.entity.vergers.DemandeRecolte;
 import com.oliveconnect.security.UtilisateurAuthentifie;
 import com.oliveconnect.service.vergers.DemandeRecolteService;
+import com.oliveconnect.service.vergers.PrioriteService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -30,9 +31,11 @@ import java.util.List;
 public class DemandeRecolteController {
 
     private final DemandeRecolteService demandeRecolteService;
+    private final PrioriteService prioriteService;
 
-    public DemandeRecolteController(DemandeRecolteService demandeRecolteService) {
+    public DemandeRecolteController(DemandeRecolteService demandeRecolteService, PrioriteService prioriteService) {
         this.demandeRecolteService = demandeRecolteService;
+        this.prioriteService = prioriteService;
     }
 
     @PostMapping
@@ -70,7 +73,17 @@ public class DemandeRecolteController {
     @GetMapping("/en-attente")
     @PreAuthorize("hasRole('RESPONSABLE_COLLECTE')")
     public List<DemandeRecolteReponse> listerEnAttente() {
-        return demandeRecolteService.listerEnAttente().stream().map(DemandeRecolteReponse::depuis).toList();
+        // RC08: in priority order -- urgent first, then the ripest verger, then the earliest wished date.
+        return prioriteService.enrichirEtTrier(demandeRecolteService.listerEnAttente()).stream()
+                .map(DemandeRecolteReponse::depuis).toList();
+    }
+
+    /** RC10: validated demandes not yet in a tournée, same priority order, to build tournées from. */
+    @GetMapping("/a-planifier")
+    @PreAuthorize("hasRole('RESPONSABLE_COLLECTE')")
+    public List<DemandeRecolteReponse> listerAPlanifier() {
+        return prioriteService.enrichirEtTrier(demandeRecolteService.listerAPlanifier()).stream()
+                .map(DemandeRecolteReponse::depuis).toList();
     }
 
     @PostMapping("/{id}/valider")

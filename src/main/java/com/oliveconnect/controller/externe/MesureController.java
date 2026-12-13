@@ -27,14 +27,24 @@ public class MesureController {
         this.importService = importService;
     }
 
+    /**
+     * RC07 "Consulter les données de maturité": "exploiter les données provenant des capteurs
+     * et du service externe" -- the ResponsableCollecte reads the weather too, not just the admin.
+     */
+    @GetMapping("/meteo")
+    @PreAuthorize("hasAnyRole('ADMINISTRATEUR', 'RESPONSABLE_COLLECTE')")
+    public List<MeteoSourceReponse> meteoActuelle() {
+        return importService.meteoActuelle().stream().map(MeteoSourceReponse::depuis).toList();
+    }
+
     @GetMapping("/meteo/source/{sourceId}")
-    @PreAuthorize("hasRole('ADMINISTRATEUR')")
+    @PreAuthorize("hasAnyRole('ADMINISTRATEUR', 'RESPONSABLE_COLLECTE')")
     public List<MesureMeteoReponse> historiqueMeteo(@PathVariable String sourceId) {
         return importService.historiqueMeteo(sourceId).stream().map(MesureMeteoReponse::depuis).toList();
     }
 
     @GetMapping("/meteo/source/{sourceId}/derniere")
-    @PreAuthorize("hasRole('ADMINISTRATEUR')")
+    @PreAuthorize("hasAnyRole('ADMINISTRATEUR', 'RESPONSABLE_COLLECTE')")
     public MesureMeteoReponse derniereMeteo(@PathVariable String sourceId) {
         return importService.dernierMeteo(sourceId).map(MesureMeteoReponse::depuis)
                 .orElseThrow(() -> new RessourceIntrouvableException("Aucune mesure météo pour cette source: " + sourceId));

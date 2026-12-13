@@ -3,16 +3,16 @@
     <div class="head-title-group">
       <div class="badge-tag"><span>CHEF D'ÉQUIPE</span></div>
       <h2>Mes Tournées & Exécution Terrain</h2>
-      <p class="page-subtitle">Démarrez une tournée, saisissez la quantité réelle récoltée, signalez les incidents et clôturez.</p>
+      <p class="page-subtitle">Retrouvez les vergers à récolter, indiquez l'avancement verger par verger et tenez le responsable de collecte informé.</p>
     </div>
     <div class="head-actions">
-      <input type="text" [(ngModel)]="searchText" name="searchText" placeholder="Rechercher date ou ID..." style="background: rgba(0,0,0,0.4); color:#fff; border:1px solid rgba(255,255,255,0.2); padding:9px 14px; border-radius:12px;" />
-      <select [(ngModel)]="filtreStatut" name="filtreStatut" style="background: rgba(0,0,0,0.4); color:#fff; border:1px solid rgba(255,255,255,0.2); padding:9px 14px; border-radius:12px;">
+      <input type="text" [(ngModel)]="searchText" name="searchText" placeholder="Rechercher une date..." class="champ-entete" />
+      <select [(ngModel)]="filtreStatut" name="filtreStatut" class="champ-entete">
         <option value="TOUS">Tous les statuts</option>
-        <option value="PLANIFIEE">PLANIFIEE</option>
-        <option value="EN_COURS">EN_COURS</option>
-        <option value="TERMINEE">TERMINEE</option>
-        <option value="ANNULEE">ANNULEE</option>
+        <option value="PLANIFIEE">Planifiées</option>
+        <option value="EN_COURS">En cours</option>
+        <option value="TERMINEE">Terminées</option>
+        <option value="ANNULEE">Annulées</option>
       </select>
       <button (click)="exporterTourneesCsv()" class="btn-secondary">Export CSV</button>
       <button (click)="charger()" [disabled]="loading()" class="btn-secondary">Actualiser</button>
@@ -29,20 +29,19 @@
     } @else {
       <div class="table-scroll">
         <table class="modern-table">
-          <thead><tr><th>ID</th><th>Date Prévue</th><th>Demandes</th><th>Quantité</th><th>Statut</th><th>Actions</th></tr></thead>
+          <thead><tr><th>Date prévue</th><th>Vergers</th><th>Quantité</th><th>Statut</th><th>Actions</th></tr></thead>
           <tbody>
             @for (t of filteredTournees(); track t.id) {
-              <tr>
-                <td><span class="id-chip">{{ t.id }}</span></td>
+              <tr [class.selectionnee]="selected()?.id === t.id">
                 <td><strong>{{ t.datePrevue }}</strong></td>
-                <td>{{ t.demandeIds.length || 0 }} collecte(s)</td>
+                <td>{{ t.demandeIds.length || 0 }} verger(s)</td>
                 <td><strong>{{ t.quantiteTotale }} kg</strong></td>
                 <td><span class="status-pill" [class]="t.statutTournee.toLowerCase()">{{ t.statutTournee }}</span></td>
                 <td>
                   <div class="row-actions">
-                    <button (click)="selectionner(t)" class="btn-secondary btn-sm">Gérer / Détails</button>
+                    <button (click)="selectionner(t)" class="btn-secondary btn-sm">Ouvrir</button>
                     @if (t.statutTournee === 'PLANIFIEE') {
-                      <button (click)="demarrer(t)" class="btn-primary btn-sm">Démarrer</button>
+                      <button (click)="demarrer(t)" [disabled]="saving()" class="btn-primary btn-sm">Démarrer</button>
                     }
                   </div>
                 </td>
@@ -55,78 +54,222 @@
   </div>
 
   @if (selected(); as st) {
-    <div class="content-glass-card glass-panel">
+    <div id="detail-tournee" class="content-glass-card glass-panel">
       <div class="card-title-row">
-        <h3>Exécution Tournée <span class="id-chip">{{ st.id }}</span></h3>
+        <h3>Tournée du {{ st.datePrevue }} <span class="status-pill" [class]="st.statutTournee.toLowerCase()">{{ st.statutTournee }}</span></h3>
         <div class="row-actions">
-          <button (click)="exporterFeuilleRoutePdf(st)" class="btn-secondary btn-sm">Feuille de Route PDF</button>
-          <span class="status-pill" [class]="st.statutTournee.toLowerCase()">{{ st.statutTournee }}</span>
+          @if (st.statutTournee === 'PLANIFIEE') {
+            <button (click)="demarrer(st)" [disabled]="saving()" class="btn-primary btn-sm">Démarrer la tournée</button>
+          }
+          @if (st.statutTournee === 'EN_COURS') {
+            <button (click)="demanderCloture()" [disabled]="saving()" class="btn-primary btn-sm">Clôturer la tournée</button>
+          }
+          <button (click)="exporterFeuilleRoutePdf()" [disabled]="!suivi()" class="btn-secondary btn-sm">Feuille de route PDF</button>
+          <button (click)="selected.set(null)" class="btn-secondary btn-sm">Fermer</button>
         </div>
       </div>
 
-      <div class="row-actions">
-        @if (st.statutTournee === 'PLANIFIEE') {
-          <button (click)="demarrer(st)" class="btn-primary">Démarrer la Tournée</button>
-        }
-        @if (st.statutTournee === 'EN_COURS') {
-          <form (ngSubmit)="enregistrerQuantite(st)" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
-            <label style="font-size:0.82rem;">Quantité récoltée (kg) :</label>
-            <input type="number" min="1" [(ngModel)]="quantiteReelle" name="qteReelle" style="background:rgba(0,0,0,0.4); color:#fff; border:1px solid rgba(255,255,255,0.2); padding:8px 12px; border-radius:10px; width:130px;" required />
-            <button type="submit" class="btn-secondary">Enregistrer Quantité</button>
-          </form>
-          <button (click)="cloturer(st)" class="btn-primary">Clôturer la Tournée</button>
-        }
-      </div>
-
-      <div class="card-title-row" style="margin-top: 10px;"><h3>Ressources Affectées ({{ affectations().length }})</h3></div>
-      @if (affectations().length === 0) {
-        <p class="page-subtitle">Aucune ressource affectée pour le moment par la logistique.</p>
-      } @else {
-        <div class="table-scroll">
-          <table class="modern-table">
-            <thead><tr><th>Affectation</th><th>Ressource ID</th><th>Date</th><th>Qté</th><th>Statut</th></tr></thead>
-            <tbody>
-              @for (a of affectations(); track a.idAffectation) {
-                <tr>
-                  <td><span class="id-chip">{{ a.idAffectation }}</span></td>
-                  <td><span class="id-chip">{{ a.ressourceId }}</span></td>
-                  <td>{{ a.dateAffectation }}</td>
-                  <td>{{ a.quantite }}</td>
-                  <td><span class="status-pill" [class]="a.statutAffectation.toLowerCase()">{{ a.statutAffectation }}</span></td>
-                </tr>
-              }
-            </tbody>
-          </table>
+      @if (confirmationCloture()) {
+        <div class="panneau-action danger">
+          <strong>{{ restantes().length }} verger(s) ne sont pas marqués terminés :
+            {{ restantes().map(r => r.vergerNom).join(', ') }}.</strong>
+          <p class="sous-texte">En clôturant, ils seront considérés comme récoltés (sans quantité détaillée). Si un verger n'a pas pu être récolté, déclarez-le plutôt « non réalisé ».</p>
+          <div class="row-actions">
+            <button (click)="cloturer()" [disabled]="saving()" class="btn-danger btn-sm">Clôturer quand même</button>
+            <button (click)="confirmationCloture.set(false)" class="btn-secondary btn-sm">Revenir aux vergers</button>
+          </div>
         </div>
       }
 
-      <div class="card-title-row" style="margin-top: 10px;"><h3>Incidents Terrain</h3></div>
-      <form (ngSubmit)="signalerIncident(st)" class="form-grid" style="align-items: end;">
-        <div class="field-group">
-          <label>Description de l'incident *</label>
-          <input type="text" [(ngModel)]="incidentDesc" name="incidentDesc" placeholder="Ex: Panne hydraulique tracteur" required />
+      @if (suivi(); as s) {
+        <div class="stats-grid">
+          <div class="stat-box glass-panel">
+            <span class="s-lbl">Avancement</span>
+            <span class="s-val petit">{{ s.collectesTerminees }} / {{ s.collectesTotal }} vergers terminés</span>
+            <div class="barre"><div class="barre-remplie" [style.width.%]="progression()"></div></div>
+            @if (s.collectesNonRealisees > 0) { <span class="s-sub">{{ s.collectesNonRealisees }} non réalisé(s)</span> }
+          </div>
+          <div class="stat-box glass-panel">
+            <span class="s-lbl">Quantité récoltée</span>
+            <span class="s-val petit">{{ s.statutTournee === 'PLANIFIEE' ? '—' : (s.quantiteTotale ?? 0) + ' kg' }}</span>
+            <span class="s-sub">sur {{ s.quantiteEstimee ?? '—' }} kg prévus</span>
+          </div>
+          <div class="stat-box glass-panel">
+            <span class="s-lbl">Démarrage</span>
+            <span class="s-val petit">{{ s.dateDemarrage ? (s.dateDemarrage | date: 'dd/MM HH:mm') : 'Pas encore' }}</span>
+            @if (s.dateCloture) { <span class="s-sub">Clôturée le {{ s.dateCloture | date: 'dd/MM HH:mm' }}</span> }
+          </div>
+          <div class="stat-box glass-panel">
+            <span class="s-lbl">Ressources</span>
+            <span class="s-val petit">{{ s.ressources.length }}</span>
+            <span class="s-sub">{{ incidents().length }} incident(s)</span>
+          </div>
         </div>
-        <div class="field-group">
-          <label>Gravité</label>
-          <select [(ngModel)]="incidentGravite" name="incidentGravite">
-            <option value="FAIBLE">FAIBLE</option>
-            <option value="MOYENNE">MOYENNE</option>
-            <option value="ELEVEE">ELEVEE</option>
-          </select>
-        </div>
-        <div class="field-group">
-          <button type="submit" class="btn-danger">Signaler Incident</button>
-        </div>
-      </form>
 
+        @if (marqueurs().length > 0) {
+          <h4 class="sous-titre">Carte des vergers</h4>
+          <app-olive-map [markers]="marqueurs()" height="300px" [zoom]="10"
+                         [centerLat]="centreCarte()?.lat ?? 34.74" [centerLng]="centreCarte()?.lng ?? 10.76"></app-olive-map>
+        }
+
+        <h4 class="sous-titre">Vergers à récolter ({{ s.collectesTotal }})</h4>
+        <div class="liste-vergers">
+          @for (c of s.collectes; track c.demandeId; let i = $index) {
+            <div class="carte-verger" [class.active]="c.statut === 'EN_COURS'" [class.finie]="c.statut === 'TERMINEE' || c.statut === 'NON_REALISEE'">
+              <div class="carte-entete">
+                <div>
+                  <span class="numero">{{ i + 1 }}</span>
+                  <strong class="nom-verger">{{ c.vergerNom || 'Verger' }}</strong>
+                  @if (c.typeRecolte === 'URGENTE') { <span class="status-pill urgente">URGENTE</span> }
+                </div>
+                <span class="status-pill" [class]="classeCollecte(c.statut)">{{ libelleCollecte(c.statut) }}</span>
+              </div>
+
+              <div class="infos">
+                <div><span class="lbl">Agriculteur</span>{{ c.agriculteurNom || '—' }}</div>
+                <div><span class="lbl">Téléphone</span>
+                  @if (c.agriculteurTelephone) { <a [href]="'tel:' + c.agriculteurTelephone">{{ c.agriculteurTelephone }}</a> } @else { — }
+                </div>
+                <div><span class="lbl">Adresse</span>{{ c.agriculteurAdresse || '—' }}</div>
+                <div><span class="lbl">Localisation</span>
+                  @if (c.latitude != null) { <a [href]="lienCarte(c)" target="_blank" rel="noopener">Ouvrir la carte</a> } @else { — }
+                </div>
+                <div><span class="lbl">Superficie</span>{{ c.superficie != null ? c.superficie + ' ha' : '—' }}</div>
+                <div><span class="lbl">Rendement estimé</span>{{ c.rendementEstime != null ? c.rendementEstime + ' kg' : '—' }}</div>
+                <div><span class="lbl">Maturité</span>
+                  {{ c.indiceMaturite != null ? (c.indiceMaturite | number: '1.0-0') + ' %' : '—' }}
+                  @if (c.dateMesureMaturite) { <span class="sous-texte">({{ c.dateMesureMaturite | date: 'dd/MM HH:mm' }})</span> }
+                </div>
+                <div><span class="lbl">Demande</span>{{ c.quantiteEstimee ?? '—' }} kg souhaités le {{ c.dateSouhaitee || '—' }}</div>
+              </div>
+              @if (c.commentaireDemande) { <p class="sous-texte">Note de l'agriculteur : « {{ c.commentaireDemande }} »</p> }
+
+              @if (c.statut === 'TERMINEE') {
+                <p class="resultat">Récolté : <strong>{{ c.quantiteRecoltee != null ? c.quantiteRecoltee + ' kg' : 'quantité non détaillée' }}</strong>
+                  @if (c.dateFin) { le {{ c.dateFin | date: 'dd/MM HH:mm' }} }
+                  @if (c.commentaire) { · {{ c.commentaire }} }
+                </p>
+              }
+              @if (c.statut === 'NON_REALISEE') { <p class="resultat erreur">Non réalisé : {{ c.commentaire }} — à replanifier par le responsable de collecte.</p> }
+
+              @if (s.statutTournee === 'EN_COURS') {
+                @if (formulaire()?.demandeId === c.demandeId) {
+                  @if (formulaire()?.mode === 'terminer') {
+                    <div class="panneau-action">
+                      <label [for]="'qte-' + c.demandeId">Quantité récoltée sur ce verger (kg) *</label>
+                      <input [id]="'qte-' + c.demandeId" type="number" min="0" [(ngModel)]="quantiteSaisie" name="quantiteSaisie" />
+                      <label [for]="'com-' + c.demandeId">Remarque (facultatif)</label>
+                      <input [id]="'com-' + c.demandeId" type="text" maxlength="500" [(ngModel)]="commentaireSaisi" name="commentaireSaisi" placeholder="Ex. : olives saines, 2 rangées non récoltées" />
+                      <div class="row-actions">
+                        <button (click)="validerTerminer(c)" [disabled]="saving()" class="btn-primary btn-sm">{{ c.statut === 'TERMINEE' ? 'Corriger' : 'Verger terminé' }}</button>
+                        <button (click)="formulaire.set(null)" class="btn-secondary btn-sm">Annuler</button>
+                      </div>
+                    </div>
+                  } @else {
+                    <div class="panneau-action danger">
+                      <label [for]="'motif-' + c.demandeId">Pourquoi ce verger ne peut-il pas être récolté ? *</label>
+                      <input [id]="'motif-' + c.demandeId" type="text" maxlength="500" [(ngModel)]="motifSaisi" name="motifSaisi" placeholder="Ex. : accès bloqué par la pluie" />
+                      <p class="sous-texte">La demande retournera au responsable de collecte pour être replanifiée ; l'agriculteur sera prévenu.</p>
+                      <div class="row-actions">
+                        <button (click)="validerNonRealisee(c)" [disabled]="saving()" class="btn-danger btn-sm">Confirmer</button>
+                        <button (click)="formulaire.set(null)" class="btn-secondary btn-sm">Annuler</button>
+                      </div>
+                    </div>
+                  }
+                } @else {
+                  <div class="row-actions">
+                    @if (c.statut === 'A_FAIRE') {
+                      <button (click)="commencer(c)" [disabled]="saving()" class="btn-primary btn-sm">Commencer la récolte</button>
+                      <button (click)="ouvrirFormulaire(c, 'terminer')" class="btn-secondary btn-sm">Saisir comme terminé</button>
+                      <button (click)="ouvrirFormulaire(c, 'non-realisee')" class="btn-secondary btn-sm">Non réalisable</button>
+                    }
+                    @if (c.statut === 'EN_COURS') {
+                      <button (click)="ouvrirFormulaire(c, 'terminer')" class="btn-primary btn-sm">Terminer ce verger</button>
+                    }
+                    @if (c.statut === 'TERMINEE') {
+                      <button (click)="ouvrirFormulaire(c, 'terminer')" class="btn-secondary btn-sm">Corriger la quantité</button>
+                    }
+                  </div>
+                }
+              }
+            </div>
+          }
+        </div>
+
+        <h4 class="sous-titre">Avancement & journal</h4>
+        @if (s.statutTournee === 'EN_COURS') {
+          <div class="panneau-action">
+            <label for="avancement">Message au responsable de collecte</label>
+            <textarea id="avancement" rows="2" maxlength="500" [(ngModel)]="messageAvancement" name="messageAvancement"
+                      placeholder="Ex. : 2 vergers faits, on attaque le 3e. Fin prévue vers 16 h."></textarea>
+            <div class="row-actions">
+              <button (click)="envoyerAvancement()" [disabled]="saving()" class="btn-primary btn-sm">Envoyer le point d'avancement</button>
+            </div>
+          </div>
+        }
+        @if (s.journal.length === 0) {
+          <div class="empty-state">Rien pour l'instant : le journal se remplit dès le démarrage de la tournée.</div>
+        } @else {
+          <ul class="journal">
+            @for (p of s.journal.slice().reverse(); track $index) {
+              <li [class.manuel]="!p.automatique">
+                <span class="heure">{{ p.date | date: 'dd/MM HH:mm' }}</span>
+                <span>{{ p.automatique ? '' : 'Message : ' }}{{ p.message }}</span>
+              </li>
+            }
+          </ul>
+        }
+
+        <h4 class="sous-titre">Ressources affectées ({{ s.ressources.length }})</h4>
+        @if (s.ressources.length === 0) {
+          <div class="empty-state">Aucune ressource affectée pour le moment par la logistique.</div>
+        } @else {
+          <div class="table-scroll">
+            <table class="modern-table">
+              <thead><tr><th>Ressource</th><th>Date</th><th>Statut</th></tr></thead>
+              <tbody>
+                @for (r of s.ressources; track r.affectationId) {
+                  <tr>
+                    <td>{{ r.libelle }}</td>
+                    <td>{{ r.dateAffectation }}</td>
+                    <td><span class="status-pill" [class]="r.statutAffectation.toLowerCase()">{{ r.statutAffectation }}</span></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      } @else {
+        <div class="empty-state">Chargement de la tournée…</div>
+      }
+
+      <h4 class="sous-titre">Incidents terrain</h4>
+      @if (st.statutTournee === 'PLANIFIEE' || st.statutTournee === 'EN_COURS') {
+        <form (ngSubmit)="signalerIncident(st)" class="form-grid" style="align-items: end;">
+          <div class="field-group">
+            <label>Description de l'incident *</label>
+            <input type="text" [(ngModel)]="incidentDesc" name="incidentDesc" placeholder="Ex: Panne hydraulique tracteur" required />
+          </div>
+          <div class="field-group">
+            <label>Gravité</label>
+            <select [(ngModel)]="incidentGravite" name="incidentGravite">
+              <option value="FAIBLE">FAIBLE</option>
+              <option value="MOYENNE">MOYENNE</option>
+              <option value="ELEVEE">ELEVEE</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <button type="submit" class="btn-danger">Signaler l'incident</button>
+          </div>
+        </form>
+      }
       @if (incidents().length > 0) {
         <div class="table-scroll">
           <table class="modern-table">
-            <thead><tr><th>ID</th><th>Description</th><th>Gravité</th><th>Date</th><th>Statut</th><th>Action</th></tr></thead>
+            <thead><tr><th>Description</th><th>Gravité</th><th>Date</th><th>Statut</th><th>Action</th></tr></thead>
             <tbody>
               @for (i of incidents(); track i.id) {
                 <tr>
-                  <td><span class="id-chip">{{ i.id }}</span></td>
                   <td>{{ i.description }}</td>
                   <td>{{ i.gravite }}</td>
                   <td>{{ i.dateIncident | date:'dd/MM/yyyy HH:mm' }}</td>
@@ -141,6 +284,8 @@
             </tbody>
           </table>
         </div>
+      } @else {
+        <div class="empty-state">Aucun incident signalé.</div>
       }
     </div>
   }

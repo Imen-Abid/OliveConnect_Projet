@@ -17,4 +17,10 @@ public interface DemandeRecolteRepository extends MongoRepository<DemandeRecolte
 
     /** Direct lookup when a caller only has a tourneeId (e.g. from an Incident), without going through Tournee.demandeIds first. */
     List<DemandeRecolte> findByTourneeId(String tourneeId);
+
+    /** RC10: validated demandes not yet grouped in any tournée (tourneeId null or absent). */
+    List<DemandeRecolte> findByStatutRecolteAndTourneeIdIsNull(StatutDemande statutRecolte);
+
+    /** RC08: the open demandes (en attente, or validated but not yet planned) of every verger. */
+    List<DemandeRecolte> findByStatutRecolteIn(List<StatutDemande> statuts);
 }

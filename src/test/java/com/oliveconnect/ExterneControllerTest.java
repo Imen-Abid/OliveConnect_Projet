@@ -52,21 +52,26 @@ class ExterneControllerTest {
         mockMvc.perform(get("/api/sources-externes/meteo").header("Authorization", "Bearer " + admin.token()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.nom == 'OpenWeather-Sfax')]").exists())
-                .andExpect(jsonPath("$[0].cleAPI").doesNotExist());
+                .andExpect(jsonPath("$[0].cleAPI").doesNotExist())
+                // Regression: the three kinds share one collection, and these lists used to return all of them.
+                .andExpect(jsonPath("$[?(@.type != 'METEO')]").isEmpty());
 
         mockMvc.perform(get("/api/sources-externes/capteurs").header("Authorization", "Bearer " + admin.token()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.nom == 'Capteur-VergerNord')]").exists());
+                .andExpect(jsonPath("$[?(@.nom == 'Capteur-VergerNord')]").exists())
+                .andExpect(jsonPath("$[?(@.type != 'CAPTEUR_MATURITE')]").isEmpty());
 
         mockMvc.perform(get("/api/sources-externes/systemes-pressoir").header("Authorization", "Bearer " + admin.token()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.nom == 'Systeme-Pressoir-Sfax')]").exists());
+                .andExpect(jsonPath("$[?(@.nom == 'Systeme-Pressoir-Sfax')]").exists())
+                .andExpect(jsonPath("$[?(@.type != 'SYSTEME_PRESSOIR')]").isEmpty());
     }
 
     @Test
-    void mesureMeteoHistoriqueIsAdministrateurOnly() throws Exception {
+    void mesureMeteoIsReadableByAdministrateurAndResponsableCollecteOnly() throws Exception {
         Compte admin = creerCompteEtConnecter("ADMINISTRATEUR", "Admin", "Meteo");
         Compte rc = creerCompteEtConnecter("RESPONSABLE_COLLECTE", "RC", "Meteo");
+        Compte chef = creerCompteEtConnecter("CHEF_EQUIPE", "Chef", "Meteo");
 
         String corpsJson = mockMvc.perform(get("/api/sources-externes/meteo").header("Authorization", "Bearer " + admin.token()))
                 .andExpect(status().isOk())
@@ -75,12 +80,21 @@ class ExterneControllerTest {
         List<Map<String, Object>> sources = objectMapper.readValue(corpsJson, List.class);
         String sourceId = (String) sources.stream().filter(s -> "OpenWeather-Sfax".equals(s.get("nom"))).findFirst().orElseThrow().get("id");
 
-        mockMvc.perform(get("/api/mesures/meteo/source/" + sourceId).header("Authorization", "Bearer " + rc.token()))
+        mockMvc.perform(get("/api/mesures/meteo/source/" + sourceId).header("Authorization", "Bearer " + chef.token()))
                 .andExpect(status().isForbidden());
         // ImportScheduler's @Scheduled run seeds at least one reading for this source shortly after startup,
-        // so this list isn't guaranteed non-empty at test time -- only that the ADMINISTRATEUR role can reach it.
+        // so this list isn't guaranteed non-empty at test time -- only that these roles can reach it.
         mockMvc.perform(get("/api/mesures/meteo/source/" + sourceId).header("Authorization", "Bearer " + admin.token()))
                 .andExpect(status().isOk());
+        // RC07: the ResponsableCollecte exploits the external weather service's data too.
+        mockMvc.perform(get("/api/mesures/meteo/source/" + sourceId).header("Authorization", "Bearer " + rc.token()))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/mesures/meteo").header("Authorization", "Bearer " + rc.token()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.sourceNom == 'OpenWeather-Sfax')]").exists())
+                .andExpect(jsonPath("$[0].cleAPI").doesNotExist());
+        mockMvc.perform(get("/api/mesures/meteo").header("Authorization", "Bearer " + chef.token()))
+                .andExpect(status().isForbidden());
     }
 
     @Test
@@ -135,6 +149,7 @@ class ExterneControllerTest {
         String id = switch (role) {
             case "ADMINISTRATEUR" -> compteService.creerAdministrateur(nom, prenom, email, "20000000", motDePasse).getId();
             case "RESPONSABLE_COLLECTE" -> compteService.creerResponsableCollecte(nom, prenom, email, "20000000", motDePasse).getId();
+            case "CHEF_EQUIPE" -> compteService.creerChefEquipe(nom, prenom, email, "20000000", motDePasse, "CHEF-" + System.nanoTime()).getId();
             default -> throw new IllegalArgumentException("Rôle de test non supporté: " + role);
         };
 

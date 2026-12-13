@@ -3,53 +3,97 @@
     <div class="head-title-group">
       <div class="badge-tag"><span>TOURNÉES</span></div>
       <h2>Planification & Suivi des Tournées</h2>
-      <p class="page-subtitle">Regroupez des demandes <code>VALIDEE</code> en tournées et affectez-les à un Chef d'Équipe.</p>
+      <p class="page-subtitle">Regroupez les demandes validées en tournées, confiez-les à un chef d'équipe et réorganisez-les en cas d'urgence.</p>
     </div>
     <div class="head-actions">
-      <input type="text" [(ngModel)]="searchText" name="searchText" placeholder="Rechercher tournée, date, chef..." style="background: rgba(0,0,0,0.4); color:#fff; border:1px solid rgba(255,255,255,0.2); padding:9px 14px; border-radius:12px;" />
-      <select [(ngModel)]="statut" (change)="charger()" name="statut" style="background: rgba(0,0,0,0.4); color:#fff; border:1px solid rgba(255,255,255,0.2); padding:9px 14px; border-radius:12px;">
-        <option value="PLANIFIEE">PLANIFIEE</option>
-        <option value="EN_COURS">EN_COURS</option>
-        <option value="TERMINEE">TERMINEE</option>
-        <option value="ANNULEE">ANNULEE</option>
+      <input type="text" [ngModel]="searchText()" (ngModelChange)="searchText.set($event)" name="searchText" placeholder="Rechercher date, chef..." class="champ-entete" />
+      <select [ngModel]="statut()" (ngModelChange)="changerStatut($event)" name="statut" class="champ-entete">
+        <option value="PLANIFIEE">Planifiées</option>
+        <option value="EN_COURS">En cours</option>
+        <option value="TERMINEE">Terminées</option>
+        <option value="ANNULEE">Annulées</option>
       </select>
       <button (click)="charger()" [disabled]="loading()" class="btn-secondary">Actualiser</button>
-      <button (click)="showCreateForm.set(!showCreateForm())" class="btn-primary">
-        {{ showCreateForm() ? 'Fermer' : 'Planifier une Tournée' }}
-      </button>
+      @if (mode()) {
+        <button (click)="fermerFormulaire()" class="btn-secondary">Fermer le formulaire</button>
+      } @else {
+        <button (click)="ouvrirCreation()" class="btn-primary">Planifier une tournée</button>
+      }
     </div>
   </div>
 
   @if (errorMsg()) { <div class="alert-banner error">{{ errorMsg() }}</div> }
   @if (successMsg()) { <div class="alert-banner success">{{ successMsg() }}</div> }
 
-  @if (showCreateForm()) {
+  @if (mode(); as m) {
     <div class="content-glass-card glass-panel">
-      <div class="card-title-row"><h3>Constituer une Nouvelle Tournée</h3></div>
-      <form (ngSubmit)="planifier()" class="form-grid">
+      <div class="card-title-row">
+        <h3>{{ m === 'creation' ? 'Constituer une nouvelle tournée' : 'Réorganiser la tournée' }}</h3>
+      </div>
+      <form (ngSubmit)="enregistrer()" class="form-grid">
         <div class="field-group">
-          <label>Chef d'Équipe ID * (Sami Gharbi par défaut)</label>
-          <input type="text" [(ngModel)]="chefEquipeId" name="chefEquipeId" required />
+          <label for="chef">Chef d'équipe *</label>
+          <select id="chef" [(ngModel)]="chefEquipeId" name="chefEquipeId" required>
+            @if (chefs().length === 0) { <option value="" disabled>Aucun chef d'équipe actif</option> }
+            @for (c of chefs(); track c.id) {
+              <option [value]="c.id">{{ c.prenom }} {{ c.nom }}{{ c.matricule ? ' · ' + c.matricule : '' }}</option>
+            }
+          </select>
         </div>
         <div class="field-group">
-          <label>Date Prévue *</label>
-          <input type="date" [(ngModel)]="datePrevue" name="datePrevue" required />
+          <label for="date">Date prévue *</label>
+          <input id="date" type="date" [(ngModel)]="datePrevue" (change)="chargerCapacites()" name="datePrevue" [min]="aujourdhui" required />
         </div>
+        <div class="field-group">
+          <label for="pressoir">Pressoir de destination *</label>
+          <select id="pressoir" [(ngModel)]="pressoirId" name="pressoirId" required>
+            <option value="" disabled>Choisir un pressoir…</option>
+            @for (c of capacites(); track c.pressoir.id) {
+              <option [value]="c.pressoir.id" [disabled]="c.jour.ferme">
+                {{ c.pressoir.nom }} — {{ c.jour.ferme ? 'indisponible' : kg(disponible(c)) + ' disponibles sur ' + kg(c.jour.capacite) }}
+              </option>
+            }
+          </select>
+          @if (alerteCapacite(); as a) { <span class="aide-alerte">⚠ {{ a }}</span> }
+          @if (commentairePressoir(); as n) { <span class="aide">{{ n }}</span> }
+        </div>
+
         <div class="field-group full-width">
-          <label>IDs des Demandes VALIDEE (séparés par virgule) *</label>
-          <input type="text" [(ngModel)]="demandeIdsText" name="demandeIdsText" placeholder="id1, id2" required />
-          @if (knownValidatedDemandes().length > 0) {
-            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:6px; align-items:center;">
-              <span style="font-size:0.75rem; color: var(--text-muted);">IDs validés connus :</span>
-              @for (did of knownValidatedDemandes(); track did) {
-                <button type="button" (click)="ajouterDemandeId(did)" class="btn-secondary btn-sm">+ {{ did }}</button>
-              }
+          <label>Demandes à collecter * <span class="aide">(validées et pas encore planifiées, par ordre de priorité)</span></label>
+          @if (chargementDemandes()) {
+            <div class="empty-state">Chargement des demandes…</div>
+          } @else if (demandesProposees().length === 0) {
+            <div class="empty-state">Aucune demande validée en attente de planification. Validez d'abord des demandes dans « Demandes en attente ».</div>
+          } @else {
+            <div class="table-scroll">
+              <table class="modern-table">
+                <thead>
+                  <tr><th></th><th>Verger / Agriculteur</th><th>Type</th><th>Date souhaitée</th><th>Quantité</th><th>Maturité</th></tr>
+                </thead>
+                <tbody>
+                  @for (d of demandesProposees(); track d.id) {
+                    <tr class="ligne-selectionnable" [class.selectionnee]="selection().has(d.id)" (click)="basculer(d.id)">
+                      <td><input type="checkbox" [checked]="selection().has(d.id)" (click)="$event.stopPropagation(); basculer(d.id)" [attr.aria-label]="'Inclure ' + (d.vergerNom || d.id)" /></td>
+                      <td><strong>{{ d.vergerNom || d.vergerId }}</strong><div class="sous-texte">{{ d.agriculteurNom || '—' }}</div></td>
+                      <td><span class="status-pill" [class]="d.typeRecolte === 'URGENTE' ? 'urgente' : 'planifiee'">{{ d.typeRecolte }}</span></td>
+                      <td>{{ d.dateSouhaitee }}</td>
+                      <td>{{ d.quantiteEstimee }} kg</td>
+                      <td>{{ d.indiceMaturite != null ? (d.indiceMaturite | number: '1.0-0') + ' %' : '—' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
             </div>
           }
         </div>
-        <div class="field-group full-width" style="flex-direction: row; justify-content: flex-end;">
-          <button type="submit" [disabled]="saving()" class="btn-primary">
-            {{ saving() ? 'Création...' : 'Planifier la Tournée' }}
+
+        <div class="field-group full-width barre-validation">
+          <span class="resume">
+            {{ selection().size }} collecte(s) · <strong>{{ quantiteSelection() }} kg</strong>
+            @if (urgentesSelection() > 0) { · <span class="texte-urgent">{{ urgentesSelection() }} urgente(s)</span> }
+          </span>
+          <button type="submit" [disabled]="saving() || selection().size === 0 || !chefEquipeId" class="btn-primary">
+            {{ saving() ? 'Enregistrement…' : (m === 'creation' ? 'Planifier la tournée' : 'Enregistrer les changements') }}
           </button>
         </div>
       </form>
@@ -58,26 +102,36 @@
 
   <div class="content-glass-card glass-panel">
     <div class="card-title-row">
-      <h3>Tournées {{ statut }} ({{ filteredTournees().length }})</h3>
+      <h3>Tournées {{ statut() | lowercase }}s ({{ filteredTournees().length }})</h3>
     </div>
     @if (filteredTournees().length === 0) {
-      <div class="empty-state">Aucune tournée dans le statut {{ statut }}.</div>
+      <div class="empty-state">Aucune tournée dans ce statut.</div>
     } @else {
       <div class="table-scroll">
         <table class="modern-table">
           <thead>
-            <tr><th>ID Tournée</th><th>Date Prévue</th><th>Chef Équipe ID</th><th>Demandes</th><th>Quantité Totale</th><th>Statut</th><th>Détail</th></tr>
+            <tr><th>Date prévue</th><th>Chef d'équipe</th><th>Pressoir</th><th>Collectes</th><th>Quantité</th><th>Statut</th><th>Actions</th></tr>
           </thead>
           <tbody>
             @for (t of filteredTournees(); track t.id) {
-              <tr>
-                <td><span class="id-chip">{{ t.id }}</span></td>
+              <tr [class.selectionnee]="selectedTournee()?.id === t.id">
                 <td><strong>{{ t.datePrevue }}</strong></td>
-                <td><span class="id-chip">{{ t.chefEquipeId }}</span></td>
-                <td>{{ t.demandeIds.length || 0 }} demande(s)</td>
-                <td><strong>{{ t.quantiteTotale }} kg</strong></td>
+                <td>{{ t.chefEquipeNom || t.chefEquipeId }}</td>
+                <td>{{ t.pressoirId ? (nomsPressoirs()[t.pressoirId] || '—') : '—' }}</td>
+                <td>{{ t.demandeIds.length || 0 }}</td>
+                <td>
+                  <strong>{{ t.quantiteTotale }} kg</strong>
+                  @if (avancement(t); as a) { <div class="sous-texte">{{ a }} % de {{ t.quantiteEstimee }} kg prévus</div> }
+                </td>
                 <td><span class="status-pill" [class]="t.statutTournee.toLowerCase()">{{ t.statutTournee }}</span></td>
-                <td><button (click)="voirDetails(t)" class="btn-secondary btn-sm">Inspecter</button></td>
+                <td>
+                  <div class="row-actions">
+                    <button (click)="voirDetails(t)" class="btn-secondary btn-sm">Suivre</button>
+                    @if (t.statutTournee === 'PLANIFIEE') {
+                      <button (click)="ouvrirModification(t)" class="btn-secondary btn-sm">Réorganiser</button>
+                    }
+                  </div>
+                </td>
               </tr>
             }
           </tbody>
@@ -87,32 +141,154 @@
   </div>
 
   @if (selectedTournee(); as st) {
-    <div class="content-glass-card glass-panel">
+    <div id="detail-tournee" class="content-glass-card glass-panel">
       <div class="card-title-row">
-        <h3>Détail Tournée <span class="id-chip">{{ st.id }}</span></h3>
-        <button (click)="selectedTournee.set(null)" class="btn-secondary btn-sm">Fermer</button>
+        <h3>Tournée du {{ st.datePrevue }} <span class="status-pill" [class]="st.statutTournee.toLowerCase()">{{ st.statutTournee }}</span></h3>
+        <div class="row-actions">
+          @if (st.statutTournee === 'PLANIFIEE' || st.statutTournee === 'EN_COURS') {
+            <button (click)="ouvrirAction('ressources')" class="btn-secondary btn-sm">Demander des ressources</button>
+          }
+          @if (st.statutTournee === 'PLANIFIEE') {
+            <button (click)="ouvrirModification(st)" class="btn-secondary btn-sm">Réorganiser</button>
+            <button (click)="ouvrirAction('annuler')" class="btn-danger btn-sm">Annuler la tournée</button>
+          }
+          <button (click)="selectedTournee.set(null)" class="btn-secondary btn-sm">Fermer</button>
+        </div>
       </div>
-      <p class="page-subtitle">
-        Date : <strong>{{ st.datePrevue }}</strong> · Quantité : <strong>{{ st.quantiteTotale }} kg</strong> · Statut : <strong>{{ st.statutTournee }}</strong>
-      </p>
-      <p class="page-subtitle">Demandes incluses : {{ st.demandeIds.join(', ') }}</p>
-      <div class="card-title-row" style="margin-top:8px;">
-        <h3>Ressources Affectées ({{ affectations().length }})</h3>
+
+      @if (action() === 'ressources') {
+        <div class="panneau-action">
+          <label for="msg">Ressources nécessaires (envoyé aux responsables logistique)</label>
+          <textarea id="msg" [(ngModel)]="messageRessources" name="messageRessources" rows="2" maxlength="500"
+                    placeholder="Ex. : 2 bennes de 3 t, 1 tracteur et 4 ouvriers pour 7 h"></textarea>
+          <div class="row-actions">
+            <button (click)="envoyerDemandeRessources(st)" [disabled]="saving()" class="btn-primary btn-sm">Envoyer</button>
+            <button (click)="action.set(null)" class="btn-secondary btn-sm">Annuler</button>
+          </div>
+        </div>
+      }
+      @if (action() === 'annuler') {
+        <div class="panneau-action danger">
+          <label for="motif">Motif de l'annulation (transmis aux personnes prévenues, facultatif)</label>
+          <input id="motif" type="text" [(ngModel)]="motifAnnulation" name="motifAnnulation" maxlength="500" placeholder="Ex. : fortes pluies annoncées" />
+          <p class="sous-texte">Les demandes redeviennent « à planifier » et les ressources affectées sont libérées.</p>
+          <div class="row-actions">
+            <button (click)="confirmerAnnulation(st)" [disabled]="saving()" class="btn-danger btn-sm">Confirmer l'annulation</button>
+            <button (click)="action.set(null)" class="btn-secondary btn-sm">Garder la tournée</button>
+          </div>
+        </div>
+      }
+
+      <div class="stats-grid">
+        <div class="stat-box glass-panel"><span class="s-lbl">Chef d'équipe</span><span class="s-val petit">{{ st.chefEquipeNom || st.chefEquipeId }}</span></div>
+        <div class="stat-box glass-panel"><span class="s-lbl">Pressoir de destination</span><span class="s-val petit">{{ st.pressoirId ? (nomsPressoirs()[st.pressoirId] || '—') : 'Non désigné' }}</span></div>
+        <div class="stat-box glass-panel">
+          <span class="s-lbl">{{ st.statutTournee === 'PLANIFIEE' ? 'Quantité prévue' : 'Quantité collectée' }}</span>
+          <span class="s-val petit">{{ st.quantiteTotale }} kg</span>
+          @if (avancement(st); as a) { <span class="s-sub">{{ a }} % des {{ st.quantiteEstimee }} kg prévus</span> }
+        </div>
+        <div class="stat-box glass-panel">
+          <span class="s-lbl">Démarrage</span>
+          <span class="s-val petit">{{ st.dateDemarrage ? (st.dateDemarrage | date: 'dd/MM HH:mm') : 'Pas encore' }}</span>
+          @if (st.dateCloture) { <span class="s-sub">Clôturée le {{ st.dateCloture | date: 'dd/MM HH:mm' }}</span> }
+        </div>
+        <div class="stat-box glass-panel">
+          <span class="s-lbl">Incidents</span>
+          <span class="s-val petit">{{ incidents().length }}</span>
+        </div>
       </div>
+
+      @if (suivi(); as sv) {
+        <h4 class="sous-titre">Collectes ({{ sv.collectesTerminees }} / {{ sv.collectesTotal }} terminées{{ sv.collectesNonRealisees ? ', ' + sv.collectesNonRealisees + ' non réalisée(s)' : '' }})</h4>
+        <div class="table-scroll">
+          <table class="modern-table">
+            <thead><tr><th>Verger / Agriculteur</th><th>Type</th><th>Estimé</th><th>Maturité</th><th>Avancement terrain</th><th>Récolté</th></tr></thead>
+            <tbody>
+              @for (c of sv.collectes; track c.demandeId) {
+                <tr>
+                  <td><strong>{{ c.vergerNom || c.vergerId }}</strong><div class="sous-texte">{{ c.agriculteurNom || '—' }}</div></td>
+                  <td><span class="status-pill" [class]="c.typeRecolte === 'URGENTE' ? 'urgente' : 'planifiee'">{{ c.typeRecolte }}</span></td>
+                  <td>{{ c.quantiteEstimee }} kg</td>
+                  <td>{{ c.indiceMaturite != null ? (c.indiceMaturite | number: '1.0-0') + ' %' : '—' }}</td>
+                  <td>
+                    <span class="status-pill" [class]="classeCollecte(c.statut)">{{ libelleCollecte(c.statut) }}</span>
+                    @if (c.commentaire) { <div class="sous-texte">{{ c.commentaire }}</div> }
+                  </td>
+                  <td>{{ c.quantiteRecoltee != null ? c.quantiteRecoltee + ' kg' : '—' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <h4 class="sous-titre">Journal du chef d'équipe</h4>
+        @if (sv.journal.length === 0) {
+          <div class="empty-state">Le journal se remplit dès que le chef d'équipe démarre la tournée.</div>
+        } @else {
+          <ul class="journal">
+            @for (p of sv.journal.slice().reverse(); track $index) {
+              <li [class.manuel]="!p.automatique">
+                <span class="heure">{{ p.date | date: 'dd/MM HH:mm' }}</span>
+                <span>{{ p.automatique ? '' : 'Message : ' }}{{ p.message }}</span>
+              </li>
+            }
+          </ul>
+        }
+      } @else {
+        <h4 class="sous-titre">Collectes ({{ demandesTournee().length }})</h4>
+        <div class="table-scroll">
+          <table class="modern-table">
+            <thead><tr><th>Verger / Agriculteur</th><th>Type</th><th>Date souhaitée</th><th>Quantité estimée</th><th>Maturité</th></tr></thead>
+            <tbody>
+              @for (d of demandesTournee(); track d.id) {
+                <tr>
+                  <td><strong>{{ d.vergerNom || d.vergerId }}</strong><div class="sous-texte">{{ d.agriculteurNom || '—' }}</div></td>
+                  <td><span class="status-pill" [class]="d.typeRecolte === 'URGENTE' ? 'urgente' : 'planifiee'">{{ d.typeRecolte }}</span></td>
+                  <td>{{ d.dateSouhaitee }}</td>
+                  <td>{{ d.quantiteEstimee }} kg</td>
+                  <td>{{ d.indiceMaturite != null ? (d.indiceMaturite | number: '1.0-0') + ' %' : '—' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+      <h4 class="sous-titre">Ressources affectées par la logistique ({{ affectations().length }})</h4>
       @if (affectations().length === 0) {
-        <div class="empty-state">Aucune ressource logistique encore affectée à cette tournée.</div>
+        <div class="empty-state">Aucune ressource affectée pour l'instant. Utilisez « Demander des ressources » pour prévenir la logistique.</div>
       } @else {
         <div class="table-scroll">
           <table class="modern-table">
-            <thead><tr><th>ID Affectation</th><th>Ressource ID</th><th>Date</th><th>Quantité</th><th>Statut</th></tr></thead>
+            <thead><tr><th>Ressource</th><th>Date</th><th>Quantité</th><th>Statut</th></tr></thead>
             <tbody>
               @for (a of affectations(); track a.idAffectation) {
                 <tr>
-                  <td><span class="id-chip">{{ a.idAffectation }}</span></td>
-                  <td><span class="id-chip">{{ a.ressourceId }}</span></td>
+                  <td>{{ libelleRessource(a.ressourceId) }}</td>
                   <td>{{ a.dateAffectation }}</td>
                   <td>{{ a.quantite }}</td>
                   <td><span class="status-pill" [class]="a.statutAffectation.toLowerCase()">{{ a.statutAffectation }}</span></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+      <h4 class="sous-titre">Incidents signalés</h4>
+      @if (incidents().length === 0) {
+        <div class="empty-state">Aucun incident signalé sur cette tournée.</div>
+      } @else {
+        <div class="table-scroll">
+          <table class="modern-table">
+            <thead><tr><th>Date</th><th>Description</th><th>Gravité</th><th>Statut</th></tr></thead>
+            <tbody>
+              @for (i of incidents(); track i.id) {
+                <tr>
+                  <td>{{ i.dateIncident | date: 'dd/MM/yyyy HH:mm' }}</td>
+                  <td>{{ i.description }}</td>
+                  <td>{{ i.gravite }}</td>
+                  <td><span class="status-pill" [class]="i.statutIncident.toLowerCase()">{{ i.statutIncident }}</span></td>
                 </tr>
               }
             </tbody>

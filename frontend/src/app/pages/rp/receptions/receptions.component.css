@@ -1,0 +1,42 @@
+
+/* ---- RP02-RP07 ---- */
+.aide { font-size: 0.78rem; color: var(--text-muted); margin: 0; }
+.sous-texte { display: block; margin-top: 2px; font-size: 0.76rem; color: var(--text-muted); }
+.sous-titre { font-size: 0.9rem; color: #fff; margin: 0; }
+.livraisons { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+.carte-livraison {
+  display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(0, 0, 0, 0.25);
+}
+.carte-livraison.prete { border-color: rgba(132, 204, 22, 0.5); }
+.carte-livraison.choisie { box-shadow: 0 0 0 2px var(--lime-accent); }
+.ligne-haut, .ligne-bas { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.date { color: #fff; text-transform: capitalize; }
+.vergers { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; }
+.vergers li { display: flex; justify-content: space-between; gap: 8px; color: var(--text-secondary); }
+.vergers li.barre { text-decoration: line-through; opacity: 0.6; }
+.vergers small { color: var(--text-muted); }
+.champ-poids, .champ-entete {
+  background: rgba(0, 0, 0, 0.4); color: #fff; border: 1px solid rgba(255, 255, 255, 0.2);
+  padding: 8px 12px; border-radius: 10px; font: inherit;
+}
+.champ-poids { width: 130px; }
+.champ-poids.invalide { border-color: #f87171; }
+.court { width: 120px; }
+tfoot td { border-top: 1px solid rgba(255, 255, 255, 0.15); }
+.barre-actions { flex-direction: row !important; justify-content: flex-end; }
+.filtres { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.filtres label { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--text-secondary); }
+.col-vergers { max-width: 260px; }
+tr.selectionnee td { background: rgba(132, 204, 22, 0.12); }
+.pesees { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.pesees li {
+  display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 10px; padding: 6px 10px;
+  border-radius: 8px; background: rgba(255, 255, 255, 0.04); font-size: 0.82rem;
+}
+.actions-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.bloc {
+  display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(0, 0, 0, 0.2);
+}
+.bloc.danger { border-color: rgba(248, 113, 113, 0.45); }

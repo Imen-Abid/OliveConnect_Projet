@@ -230,7 +230,7 @@ export class OliveMapComponent implements AfterViewInit, OnChanges, OnDestroy {
     const fill = colors[tone] ?? '#5bc226';
     return L.divIcon({
       className: 'olive-pin-icon',
-      html: `<div style="width:22px;height:22px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:${fill};border:2.5px solid #ffffff;box-shadow:0 3px 10px rgba(0,0,0,0.45);"></div>`,
+      html: `<div style="width:22px;height:22px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:${fill};border:2.5px solid #ffffff;"></div>`,
       iconSize: [22, 22],
       iconAnchor: [11, 22],
       popupAnchor: [0, -20],

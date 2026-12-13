@@ -11,6 +11,7 @@ import com.oliveconnect.exception.ConflitMetierException;
 import com.oliveconnect.exception.RequeteInvalideException;
 import com.oliveconnect.exception.RessourceIntrouvableException;
 import com.oliveconnect.repository.vergers.AlerteRepository;
+import com.oliveconnect.service.externe.ImportScheduler;
 import com.oliveconnect.service.externe.ImportService;
 import com.oliveconnect.service.externe.MesureMaturiteImportee;
 import com.oliveconnect.service.externe.MesureMeteoImportee;
@@ -19,6 +20,9 @@ import com.oliveconnect.service.vergers.VergerService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.oliveconnect.repository.externe.MesureMeteoRepository;
+import java.time.temporal.ChronoUnit;
 import org.springframework.data.mongodb.core.geo.GeoJsonPoint;
 
 import java.time.LocalDateTime;
@@ -40,6 +44,8 @@ class ImportServiceTest {
     @Autowired private SourceExterneService sourceExterneService;
     @Autowired private VergerService vergerService;
     @Autowired private AlerteRepository alerteRepository;
+    @Autowired private ObjectMapper objectMapper;
+    @Autowired private MesureMeteoRepository mesureMeteoRepository;
 
     @Test
     void importerMesureMeteoRejectsImplausibleValuesWithRequeteInvalideException() {
@@ -115,5 +121,41 @@ class ImportServiceTest {
         CapteurMaturite capteur = sourceExterneService.creerCapteurSiAbsent("Capteur-Ok-" + System.nanoTime(), "Sfax");
         assertThrows(RessourceIntrouvableException.class, () -> importService.importerMesureMaturite(
                 new MesureMaturiteImportee(capteur.getNom(), "verger-inconnu-" + System.nanoTime(), 50.0, LocalDateTime.now())));
+    }
+
+    @Test
+    void importerMesureMaturiteRejectsAnAmbiguousVergerNameInsteadOfCrashingOrGuessing() {
+        // Verger names aren't unique: two agriculteurs can each own one with the same name.
+        CapteurMaturite capteur = sourceExterneService.creerCapteurSiAbsent("Capteur-Ambigu-" + System.nanoTime(), "Sfax");
+        String nomPartage = "Verger Ambigu-" + System.nanoTime();
+        vergerService.declarerVerger("agri-a-" + System.nanoTime(), nomPartage, new GeoJsonPoint(10.76, 34.74), 5.0, 1000.0);
+        vergerService.declarerVerger("agri-b-" + System.nanoTime(), nomPartage, new GeoJsonPoint(10.77, 34.75), 5.0, 1000.0);
+
+        RequeteInvalideException erreur = assertThrows(RequeteInvalideException.class, () -> importService.importerMesureMaturite(
+                new MesureMaturiteImportee(capteur.getNom(), nomPartage, 50.0, LocalDateTime.now())));
+        assertTrue(erreur.getMessage().contains("ambigu"), erreur.getMessage());
+    }
+
+    @Test
+    void eachRunOfTheLiveSimulationAddsAFreshReadingContinuingFromTheLastOne() {
+        // Live simulation is off for the scheduled bean in tests; build one with it on.
+        ImportScheduler scheduler = new ImportScheduler(importService, objectMapper, true);
+
+        LocalDateTime avantRun = LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES);
+        scheduler.importerMeteo();
+        LocalDateTime apresRun = LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES);
+
+        MesureMeteo derniere = importService.derniereMesureMeteo("OpenWeather-Sfax").orElseThrow();
+        assertTrue(!derniere.getDateMesure().isBefore(avantRun) && !derniere.getDateMesure().isAfter(apresRun),
+                "the live reading is dated now, to the minute: " + derniere.getDateMesure());
+        assertTrue(derniere.getTemperature() >= 0 && derniere.getTemperature() <= 42);
+
+        // A second run in the same minute must not create a duplicate (skipped if the minute just ticked over).
+        long avant = mesureMeteoRepository.count();
+        LocalDateTime minute = LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES);
+        scheduler.importerMeteo();
+        if (minute.equals(LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES))) {
+            assertEquals(avant, mesureMeteoRepository.count());
+        }
     }
 }

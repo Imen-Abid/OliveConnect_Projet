@@ -37,6 +37,12 @@ public abstract class Ressource {
     private String description;
 
     /**
+     * RL11: why the resource is out of service (EN_MAINTENANCE matériel, or an
+     * ouvrier with disponibilite = false). Null while it is in service.
+     */
+    private String motifIndisponibilite;
+
+    /**
      * Optimistic lock: a tracteur/benne/ouvrier can be fought over by two
      * ResponsableLogistique affecting it to different tournees at the same
      * moment. Spring Data rejects the second save with an

@@ -1,8 +1,9 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, Subject, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
+  PrioriteVergerReponse,
   AlerteReponse,
   DeclarerRecolteRequest,
   DeclarerVergerRequest,
@@ -70,6 +71,16 @@ export class VergersApiService {
     return this.http.get<DemandeRecolteReponse[]>(`${this.base}/api/demandes-recolte/en-attente`);
   }
 
+  /** RC10: validated demandes not yet in a tournée, in priority order. */
+  listerDemandesAPlanifier(): Observable<DemandeRecolteReponse[]> {
+    return this.http.get<DemandeRecolteReponse[]>(`${this.base}/api/demandes-recolte/a-planifier`);
+  }
+
+  /** RC08: vergers ranked by urgency, maturity and wished dates, with the reasons. */
+  prioritesVergers(): Observable<PrioriteVergerReponse[]> {
+    return this.http.get<PrioriteVergerReponse[]>(`${this.base}/api/vergers/priorites`);
+  }
+
   validerDemande(id: string): Observable<DemandeRecolteReponse> {
     return this.http.post<DemandeRecolteReponse>(`${this.base}/api/demandes-recolte/${id}/valider`, {});
   }
@@ -116,7 +127,12 @@ export class VergersApiService {
     return this.http.get<{ nonLues: number }>(`${this.base}/api/notifications/moi/non-lues/compte`);
   }
 
+  /** Emits when the user reads a notification, so the menu badge refreshes at once. */
+  readonly notificationsLues$ = new Subject<void>();
+
   marquerNotificationLue(id: string): Observable<NotificationReponse> {
-    return this.http.put<NotificationReponse>(`${this.base}/api/notifications/${id}/lue`, {});
+    return this.http
+      .put<NotificationReponse>(`${this.base}/api/notifications/${id}/lue`, {})
+      .pipe(tap(() => this.notificationsLues$.next()));
   }
 }

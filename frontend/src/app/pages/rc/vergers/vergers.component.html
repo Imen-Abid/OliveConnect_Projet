@@ -20,6 +20,65 @@
   @if (errorMsg()) { <div class="alert-banner error">{{ errorMsg() }}</div> }
   @if (infoMsg()) { <div class="alert-banner info">{{ infoMsg() }}</div> }
 
+  <!-- RC07: données du service météo externe -->
+  @if (meteo().length > 0) {
+    <div class="content-glass-card glass-panel">
+      <div class="card-title-row"><h3>Conditions météo</h3></div>
+      <div class="stats-grid">
+        @for (m of meteo(); track m.source.sourceId) {
+          <div class="stat-box glass-panel">
+            <span class="s-lbl">{{ m.source.sourceNom }}</span>
+            @if (m.source.derniere; as d) {
+              <span class="s-val">{{ d.temperature }} °C</span>
+              <span class="s-sub">{{ d.humidite }} % d'humidité · {{ d.precipitation }} mm · {{ d.dateMesure | date: 'dd/MM HH:mm' }}</span>
+              @if (m.recentes.length > 1) {
+                <span class="s-sub">Température {{ tendanceTemperature(m.recentes) }} · {{ pluieRecente(m.recentes) }} mm sur les {{ m.recentes.length }} dernières mesures</span>
+              }
+            } @else {
+              <span class="s-sub">Aucune mesure reçue pour l'instant.</span>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- RC08: priorisation des vergers -->
+  <div class="content-glass-card glass-panel">
+    <div class="card-title-row">
+      <h3>Vergers prioritaires</h3>
+      <label class="bascule"><input type="checkbox" [checked]="toutesPriorites()" (change)="toutesPriorites.set(!toutesPriorites())" /> Afficher tous les vergers</label>
+    </div>
+    <p class="page-subtitle">Classement par urgence, maturité et dates souhaitées. Score : +40 par demande urgente, jusqu'à +50 selon la maturité, +30 si la date souhaitée est dans 2 jours ou dépassée (+15 sous 7 jours), +5 par demande ouverte.</p>
+    @if (prioritesAffichees().length === 0) {
+      <div class="empty-state">Aucun verger ne demande d'attention particulière.</div>
+    } @else {
+      <div class="table-scroll">
+        <table class="modern-table">
+          <thead><tr><th>#</th><th>Verger / Agriculteur</th><th>Score</th><th>Maturité</th><th>Demandes ouvertes</th><th>Prochaine date</th><th>Motifs</th><th></th></tr></thead>
+          <tbody>
+            @for (p of prioritesAffichees(); track p.vergerId; let i = $index) {
+              <tr>
+                <td><strong>{{ i + 1 }}</strong></td>
+                <td><strong>{{ p.vergerNom }}</strong><div class="sous-texte">{{ p.agriculteurNom || '—' }}</div></td>
+                <td><span class="score" [class.eleve]="p.score >= 70">{{ p.score }}</span></td>
+                <td>{{ p.indiceMaturite != null ? (p.indiceMaturite | number: '1.0-0') + ' %' : '—' }}</td>
+                <td>
+                  {{ p.demandesEnAttente + p.demandesAPlanifier }}
+                  @if (p.demandesUrgentes > 0) { <span class="status-pill urgente">{{ p.demandesUrgentes }} urgente(s)</span> }
+                  @if (p.quantiteOuverte > 0) { <div class="sous-texte">{{ p.quantiteOuverte }} kg · {{ p.demandesEnAttente }} à valider, {{ p.demandesAPlanifier }} à planifier</div> }
+                </td>
+                <td>{{ p.prochaineDateSouhaitee || '—' }}</td>
+                <td>{{ p.motifs.join(' · ') || '—' }}</td>
+                <td><button (click)="inspecterPriorite(p)" class="btn-secondary btn-sm">Maturité</button></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+
   @if (mapMarkers().length > 0) {
     <div class="content-glass-card glass-panel">
       <div class="card-title-row"><h3>Carte des Vergers ({{ mapMarkers().length }})</h3></div>
@@ -63,7 +122,7 @@
   </div>
 
   @if (selectedVerger(); as sv) {
-    <div class="content-glass-card glass-panel">
+    <div id="mesures-verger" class="content-glass-card glass-panel">
       <div class="card-title-row">
         <h3>Mesures Capteurs — {{ sv.nom }}</h3>
         @if (derniereMaturite(); as dm) {

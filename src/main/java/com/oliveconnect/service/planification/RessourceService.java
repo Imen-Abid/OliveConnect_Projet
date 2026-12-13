@@ -10,6 +10,7 @@ import com.oliveconnect.entity.planification.Ouvrier;
 import com.oliveconnect.entity.planification.Ressource;
 import com.oliveconnect.entity.planification.RessourceMaterielle;
 import com.oliveconnect.entity.planification.Tracteur;
+import com.oliveconnect.exception.RequeteInvalideException;
 import com.oliveconnect.exception.RessourceIntrouvableException;
 import com.oliveconnect.repository.planification.BenneRepository;
 import com.oliveconnect.repository.planification.EquipementRepository;
@@ -109,20 +110,94 @@ public class RessourceService {
         return ouvrierRepository.findByDisponibilite(true);
     }
 
-    /** RL11 "Mettre à jour les disponibilités" -- see the class-level note on why this isn't statutRessource. */
-    public Ouvrier mettreAJourDisponibiliteOuvrier(String id, boolean disponible) {
-        Ouvrier ouvrier = ouvrierRepository.findById(id)
-                .orElseThrow(() -> new RessourceIntrouvableException("Ouvrier introuvable: " + id));
-        ouvrier.setDisponibilite(disponible);
-        return ouvrierRepository.save(ouvrier);
+    public Ressource trouver(String id) {
+        return ressourceRepository.findById(id)
+                .orElseThrow(() -> new RessourceIntrouvableException("Ressource introuvable: " + id));
     }
 
-    /** Package-private: called by AffectationService (same domain) when a resource is reserved for, or freed from, a tournee. */
-    Ressource changerStatutRessource(String id, StatutRessource nouveauStatut) {
-        Ressource ressource = ressourceRepository.findById(id)
-                .orElseThrow(() -> new RessourceIntrouvableException("Ressource introuvable: " + id));
-        ressource.setStatutRessource(nouveauStatut);
+    public List<Ressource> listerToutes() {
+        return ressourceRepository.findAll();
+    }
+
+    /**
+     * RL02-RL05 "Gérer ...": edits a resource. Null fields are left as they
+     * are; fields that don't apply to the resource's type are ignored.
+     */
+    public Ressource modifier(String id, ModificationRessource m) {
+        Ressource ressource = trouver(id);
+        if (m.reference() != null) {
+            exigerNonVide(m.reference(), "La référence");
+            ressource.setReference(m.reference().strip());
+        }
+        if (m.description() != null) {
+            ressource.setDescription(m.description().isBlank() ? null : m.description().strip());
+        }
+        if (ressource instanceof Ouvrier o) {
+            if (m.nom() != null) { exigerNonVide(m.nom(), "Le nom"); o.setNom(m.nom().strip()); }
+            if (m.prenom() != null) { exigerNonVide(m.prenom(), "Le prénom"); o.setPrenom(m.prenom().strip()); }
+            if (m.role() != null) { o.setRole(m.role().strip()); }
+        } else if (ressource instanceof Tracteur t && m.immatriculation() != null) {
+            exigerNonVide(m.immatriculation(), "L'immatriculation");
+            t.setImmatriculation(m.immatriculation().strip());
+        } else if (ressource instanceof Benne b && m.capacite() != null) {
+            if (m.capacite() <= 0) {
+                throw new RequeteInvalideException("La capacité d'une benne doit être positive.");
+            }
+            b.setCapacite(m.capacite());
+        } else if (ressource instanceof Equipement e && m.type() != null) {
+            exigerNonVide(m.type(), "Le type d'équipement");
+            e.setType(m.type().strip());
+        }
         return ressourceRepository.save(ressource);
+    }
+
+    public record ModificationRessource(String reference, String description, String nom, String prenom, String role,
+                                        String immatriculation, Double capacite, String type) {
+    }
+
+    /** RL11: an ouvrier off work, or matériel in maintenance/broken down; see AffectationService.changerDisponibilite. */
+    public static boolean estHorsService(Ressource ressource) {
+        if (ressource instanceof Ouvrier o) {
+            return Boolean.FALSE.equals(o.getDisponibilite());
+        }
+        return ressource.getStatutRessource() == StatutRessource.EN_MAINTENANCE;
+    }
+
+    /**
+     * Package-private, for AffectationService: puts a resource out of service
+     * (or back) with its reason. Ouvriers use disponibilite, matériel the
+     * EN_MAINTENANCE status. The caller then calls actualiserStatut.
+     */
+    void changerEtatService(Ressource ressource, boolean enService, String motif) {
+        if (ressource instanceof Ouvrier o) {
+            o.setDisponibilite(enService);
+        } else {
+            ressource.setStatutRessource(enService ? StatutRessource.DISPONIBLE : StatutRessource.EN_MAINTENANCE);
+        }
+        ressource.setMotifIndisponibilite(enService ? null : motif);
+    }
+
+    /**
+     * Package-private, for AffectationService: statutRessource follows the
+     * resource's commitments -- RESERVEE while it has an affectation still to
+     * honour (on any date), DISPONIBLE otherwise -- except that EN_MAINTENANCE
+     * stays until the logistique puts it back in service. statutMateriel mirrors it.
+     */
+    Ressource actualiserStatut(Ressource ressource, boolean engagee) {
+        if (ressource.getStatutRessource() != StatutRessource.EN_MAINTENANCE) {
+            ressource.setStatutRessource(engagee ? StatutRessource.RESERVEE : StatutRessource.DISPONIBLE);
+        }
+        if (ressource instanceof RessourceMaterielle m) {
+            m.setStatutMateriel(ressource.getStatutRessource() == StatutRessource.EN_MAINTENANCE ? StatutMateriel.EN_MAINTENANCE
+                    : engagee ? StatutMateriel.AFFECTE : StatutMateriel.DISPONIBLE);
+        }
+        return ressourceRepository.save(ressource);
+    }
+
+    private static void exigerNonVide(String valeur, String champ) {
+        if (valeur.isBlank()) {
+            throw new RequeteInvalideException(champ + " ne peut pas être vide.");
+        }
     }
 
     private void remplirMateriel(RessourceMaterielle materiel, String reference, TypeMateriel typeMateriel) {

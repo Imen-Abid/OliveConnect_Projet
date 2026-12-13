@@ -195,3 +195,11 @@
   border-color: rgba(120, 214, 60, 0.5);
   box-shadow: 0 0 0 3px rgba(120, 214, 60, 0.12);
 }
+
+/* The agriculteur under the verger name, in the same cell. */
+.agriculteur-nom {
+  margin-top: 2px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}

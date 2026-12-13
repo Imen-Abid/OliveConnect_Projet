@@ -78,6 +78,11 @@ public class DemandeRecolteService {
         return demandeRecolteRepository.findByStatutRecolte(StatutDemande.EN_ATTENTE);
     }
 
+    /** RC10 "Constituer les tournées": validated demandes not yet in any tournée. */
+    public List<DemandeRecolte> listerAPlanifier() {
+        return demandeRecolteRepository.findByStatutRecolteAndTourneeIdIsNull(StatutDemande.VALIDEE);
+    }
+
     /** A10.2 "Modifier une demande de collecte". */
     public DemandeRecolte modifierDemande(String id, String agriculteurId, LocalDate nouvelleDateSouhaitee,
                                            Double nouvelleQuantite, String commentaire) {

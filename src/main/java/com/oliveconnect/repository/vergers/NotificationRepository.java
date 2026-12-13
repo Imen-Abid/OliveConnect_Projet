@@ -11,7 +11,7 @@ public interface NotificationRepository extends MongoRepository<Notification, St
     List<Notification> findByUtilisateurIdOrderByDateEnvoiDesc(String utilisateurId);
 
     /** Filtered inbox view — uses the utilisateur_lu_idx compound index. */
-    List<Notification> findByUtilisateurIdAndLu(String utilisateurId, Boolean lu);
+    List<Notification> findByUtilisateurIdAndLuOrderByDateEnvoiDesc(String utilisateurId, Boolean lu);
 
     /** Unread-count badge, without fetching the notifications themselves. */
     long countByUtilisateurIdAndLuFalse(String utilisateurId);

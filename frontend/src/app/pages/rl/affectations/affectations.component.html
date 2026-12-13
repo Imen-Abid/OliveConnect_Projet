@@ -1,77 +1,119 @@
 <div class="module-page">
   <div class="page-header-bar glass-panel">
     <div class="head-title-group">
-      <div class="badge-tag"><span>AFFECTATIONS</span></div>
-      <h2>Affectation des Ressources aux Tournées</h2>
-      <p class="page-subtitle">Affectez des ressources disponibles à une tournée  ou libérez-les.</p>
+      <div class="badge-tag"><span>CALENDRIER & AFFECTATIONS</span></div>
+      <h2>Calendrier des Tournées</h2>
+      <p class="page-subtitle">Visualisez les tournées programmées et équipez-les en ouvriers, tracteurs, bennes et matériel disponibles le jour de la tournée.</p>
     </div>
-    <button (click)="chargerRessources()" class="btn-secondary">Actualiser Ressources</button>
+    <div class="head-actions">
+      <button (click)="changerSemaine(-1)" class="btn-secondary">‹ Semaine précédente</button>
+      <button (click)="changerSemaine(0)" class="btn-secondary">Cette semaine</button>
+      <button (click)="changerSemaine(1)" class="btn-secondary">Semaine suivante ›</button>
+    </div>
   </div>
 
   @if (errorMsg()) { <div class="alert-banner error">{{ errorMsg() }}</div> }
   @if (successMsg()) { <div class="alert-banner success">{{ successMsg() }}</div> }
 
   <div class="content-glass-card glass-panel">
-    <div class="card-title-row"><h3>Affecter une Ressource</h3></div>
-    <form (ngSubmit)="affecter()" class="form-grid">
-      <div class="field-group">
-        <label>ID de la Tournée *</label>
-        <div style="display:flex; gap:8px;">
-          <input [(ngModel)]="tourneeId" name="tourneeId" placeholder="Coller tourneeId" style="flex:1;" required />
-          <button type="button" (click)="chargerPourTournee()" class="btn-secondary btn-sm">Inspecter</button>
-        </div>
+    <div class="card-title-row">
+      <h3>{{ titreSemaine() }}</h3>
+      <div class="row-actions">
+        @if (aEquiper() > 0) { <span class="status-pill urgente">{{ aEquiper() }} tournée(s) à équiper</span> }
+        <label class="bascule"><input type="checkbox" [checked]="masquerAnnulees()" (change)="masquerAnnulees.set(!masquerAnnulees())" /> Masquer les annulées</label>
       </div>
-      <div class="field-group">
-        <label>Ressource Disponible *</label>
-        <select [(ngModel)]="ressourceId" name="ressourceId" required>
-          @for (r of ressourcesDispo(); track r.id) {
-            <option [value]="r.id">{{ r.reference }} ({{ r.typeMateriel || r.typeRessource }})</option>
+    </div>
+    <div class="semaine">
+      @for (j of jours(); track j.date) {
+        <div class="jour" [class.aujourdhui]="j.aujourdhui">
+          <div class="jour-titre">{{ j.libelle }}</div>
+          @for (t of j.tournees; track t.id) {
+            <button type="button" class="carte-tournee" [class.active]="selection()?.id === t.id" (click)="ouvrir(t)">
+              <span class="ligne-haut">
+                <span class="status-pill" [class]="t.statutTournee.toLowerCase()">{{ t.statutTournee }}</span>
+                <strong>{{ t.quantitePrevue ?? '—' }} kg</strong>
+              </span>
+              <span class="chef">{{ t.chefEquipeNom || "Chef d'équipe" }}</span>
+              <span class="sous-texte">{{ t.vergers.length }} verger(s) : {{ t.vergers.join(', ') }}</span>
+              <span class="equipement">{{ t.ouvriers }} ouv. · {{ t.tracteurs }} tract. · {{ t.bennes }} benne(s) · {{ t.equipements }} équip.</span>
+              @if (alertes(t).length > 0) {
+                <span class="alerte">À équiper : {{ alertes(t).join(', ') }}</span>
+              } @else if (modifiable(t)) {
+                <span class="ok">Équipée</span>
+              }
+            </button>
+          } @empty {
+            <span class="vide">—</span>
           }
-        </select>
-      </div>
-      <div class="field-group">
-        <label>Date d'Affectation *</label>
-        <input type="date" [(ngModel)]="dateAffectation" name="dateAffectation" required />
-      </div>
-      <div class="field-group">
-        <label>Quantité *</label>
-        <input type="number" min="1" [(ngModel)]="quantite" name="quantite" required />
-      </div>
-      <div class="field-group full-width" style="flex-direction:row; justify-content:flex-end;">
-        <button type="submit" class="btn-primary">Affecter la ressource</button>
-      </div>
-    </form>
+        </div>
+      }
+    </div>
   </div>
 
-  @if (tourneeDetail(); as td) {
-    <div class="content-glass-card glass-panel">
+  @if (selection(); as t) {
+    <div id="detail-tournee" class="content-glass-card glass-panel">
       <div class="card-title-row">
-        <h3>Tournée <span class="id-chip">{{ td.id }}</span> — {{ td.datePrevue }}</h3>
-        <span class="status-pill" [class]="td.statutTournee.toLowerCase()">{{ td.statutTournee }}</span>
+        <h3>Tournée du {{ formatJour(t.datePrevue) }} <span class="status-pill" [class]="t.statutTournee.toLowerCase()">{{ t.statutTournee }}</span></h3>
+        <button (click)="selection.set(null)" class="btn-secondary btn-sm">Fermer</button>
       </div>
-      @if (affectationsTournee().length === 0) {
-        <div class="empty-state">Aucune ressource affectée à cette tournée.</div>
+
+      <div class="stats-grid">
+        <div class="stat-box glass-panel"><span class="s-lbl">Chef d'équipe</span><span class="s-val petit">{{ t.chefEquipeNom || '—' }}</span></div>
+        <div class="stat-box glass-panel"><span class="s-lbl">Quantité prévue</span><span class="s-val petit">{{ t.quantitePrevue ?? '—' }} kg</span></div>
+        <div class="stat-box glass-panel">
+          <span class="s-lbl">Capacité des bennes</span>
+          <span class="s-val petit" [class.insuffisant]="t.quantitePrevue && t.capaciteBennes < t.quantitePrevue">{{ t.capaciteBennes }} kg</span>
+          @if (choisies().size > 0) { <span class="s-sub">{{ capaciteApres() }} kg avec la sélection</span> }
+        </div>
+        <div class="stat-box glass-panel"><span class="s-lbl">Vergers</span><span class="s-val petit">{{ t.vergers.length }}</span><span class="s-sub">{{ t.vergers.join(', ') }}</span></div>
+      </div>
+
+      <h4 class="sous-titre">Ressources affectées ({{ t.ressources.length }})</h4>
+      @if (t.ressources.length === 0) {
+        <div class="empty-state">Aucune ressource affectée pour l'instant.</div>
       } @else {
         <div class="table-scroll">
           <table class="modern-table">
-            <thead><tr><th>ID Affectation</th><th>Ressource ID</th><th>Date</th><th>Quantité</th><th>Statut</th><th>Action</th></tr></thead>
+            <thead><tr><th>Ressource</th><th>Date</th><th>Statut</th><th></th></tr></thead>
             <tbody>
-              @for (a of affectationsTournee(); track a.idAffectation) {
+              @for (r of t.ressources; track r.affectationId) {
                 <tr>
-                  <td><span class="id-chip">{{ a.idAffectation }}</span></td>
-                  <td><span class="id-chip">{{ a.ressourceId }}</span></td>
-                  <td>{{ a.dateAffectation }}</td>
-                  <td>{{ a.quantite }}</td>
-                  <td><span class="status-pill" [class]="a.statutAffectation.toLowerCase()">{{ a.statutAffectation }}</span></td>
-                  <td>
-                    @if (a.statutAffectation !== 'ANNULEE' && a.statutAffectation !== 'TERMINEE') {
-                      <button (click)="liberer(a)" class="btn-danger btn-sm">Libérer</button>
-                    }
-                  </td>
+                  <td>{{ r.libelle }}</td>
+                  <td>{{ r.dateAffectation }}</td>
+                  <td><span class="status-pill" [class]="r.statutAffectation.toLowerCase()">{{ r.statutAffectation }}</span></td>
+                  <td>@if (actif(r)) { <button (click)="retirer(r)" class="btn-secondary btn-sm">Retirer</button> }</td>
                 </tr>
               }
             </tbody>
           </table>
+        </div>
+      }
+
+      @if (modifiable(t)) {
+        <h4 class="sous-titre">Ajouter des ressources disponibles le {{ formatJour(t.datePrevue) }}</h4>
+        <div class="groupes">
+          @for (c of categories; track c) {
+            <div class="groupe">
+              <div class="groupe-titre">{{ libellesCategorie[c] }}</div>
+              @for (d of parCategorie().get(c); track d.ressource.id) {
+                <label class="choix" [class.occupe]="!d.libre" [class.coche]="choisies().has(d.ressource.id)">
+                  <input type="checkbox" [disabled]="!d.libre" [checked]="choisies().has(d.ressource.id)" (change)="basculer(d)" />
+                  <span>
+                    <strong>{{ nom(d.ressource) }}</strong>
+                    <span class="sous-texte">{{ d.libre ? detail(d.ressource) : d.motif }}</span>
+                  </span>
+                </label>
+              } @empty {
+                <span class="vide">Aucune ressource de ce type.</span>
+              }
+            </div>
+          }
+        </div>
+        <div class="barre-validation">
+          <span>{{ choisies().size }} ressource(s) sélectionnée(s)</span>
+          <button (click)="affecter()" [disabled]="saving() || choisies().size === 0" class="btn-primary">
+            {{ saving() ? 'Affectation…' : 'Affecter la sélection' }}
+          </button>
         </div>
       }
     </div>

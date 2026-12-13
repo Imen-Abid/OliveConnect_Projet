@@ -48,6 +48,12 @@ app:
     from: ${APP_MAIL_FROM:OliveConnect <no-reply@oliveconnect.tn>}
   # Base URL of the Angular app, used to build the invitation link sent by email.
   frontend-url: ${APP_FRONTEND_URL:http://localhost:4200}
+  # Simulated external sources (see ImportScheduler): how often they are imported, and
+  # whether each run adds a fresh reading per source on top of the bundled JSON files.
+  # Set APP_IMPORT_SIMULATION=false to keep only the fixture data.
+  import:
+    intervalle-ms: ${APP_IMPORT_INTERVALLE_MS:300000}
+    simulation-en-direct: ${APP_IMPORT_SIMULATION:true}
 
 jwt:
   # Dev-only default, deliberately long enough to satisfy HS256's minimum key-length

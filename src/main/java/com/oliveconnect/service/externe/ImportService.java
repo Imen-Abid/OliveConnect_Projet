@@ -112,8 +112,7 @@ public class ImportService {
         }
         CapteurMaturite capteur = capteurMaturiteRepository.findByNom(ligne.capteurNom())
                 .orElseThrow(() -> new RessourceIntrouvableException("Capteur inconnu: " + ligne.capteurNom()));
-        Verger verger = vergerRepository.findByNom(ligne.vergerNom())
-                .orElseThrow(() -> new RessourceIntrouvableException("Verger inconnu: " + ligne.vergerNom()));
+        Verger verger = resoudreVerger(ligne.vergerNom());
 
         if (mesureMaturiteRepository.existsByCapteurIdAndDateMesure(capteur.getId(), ligne.dateMesure())) {
             throw new ConflitMetierException("Mesure déjà importée pour ce capteur à cette date: " + ligne.dateMesure());
@@ -138,9 +137,31 @@ public class ImportService {
         return sauvegardee;
     }
 
-    /** AD07 "Superviser les imports" -- a source's own reading history, newest first. */
+    /**
+     * The feed names vergers, and verger names aren't unique. Importing a reading against an
+     * arbitrary one of several same-named vergers would attach it (and possibly a MATURITE
+     * alerte) to the wrong agriculteur, so an ambiguous name is rejected as non-conforming
+     * data (AD06.2) with a clear reason, instead of guessing.
+     */
+    private Verger resoudreVerger(String vergerNom) {
+        List<Verger> candidats = vergerRepository.findByNom(vergerNom);
+        if (candidats.isEmpty()) {
+            throw new RessourceIntrouvableException("Verger inconnu: " + vergerNom);
+        }
+        if (candidats.size() > 1) {
+            throw new RequeteInvalideException("Nom de verger ambigu: " + candidats.size()
+                    + " vergers s'appellent \"" + vergerNom + "\", la mesure ne peut pas être rattachée.");
+        }
+        return candidats.get(0);
+    }
+
+    /**
+     * AD07 "Superviser les imports" -- a source's own reading history, newest first.
+     * Capped at the 100 most recent: the simulated feed adds a reading every few
+     * minutes, so the full history grows without bound.
+     */
     public List<MesureMeteo> historiqueMeteo(String sourceId) {
-        return mesureMeteoRepository.findBySourceIdOrderByDateMesureDesc(sourceId);
+        return mesureMeteoRepository.findTop100BySourceIdOrderByDateMesureDesc(sourceId);
     }
 
     public Optional<MesureMeteo> dernierMeteo(String sourceId) {
@@ -156,8 +177,40 @@ public class ImportService {
         return mesureMaturiteRepository.findByVergerId(vergerId);
     }
 
-    /** Diagnostic/supervision view: every reading a given capteur has produced, regardless of verger. */
+    /**
+     * Diagnostic/supervision view: a capteur's readings, regardless of verger, newest first.
+     * Capped at the 100 most recent, like historiqueMeteo.
+     */
     public List<MesureMaturite> historiqueMaturitePourCapteur(String capteurId) {
-        return mesureMaturiteRepository.findByCapteurId(capteurId);
+        return mesureMaturiteRepository.findTop100ByCapteurIdOrderByDateMesureDesc(capteurId);
+    }
+
+    /** A weather source with its latest reading (null when it hasn't sent any yet). */
+    public record MeteoParSource(ServiceMeteo source, MesureMeteo derniere) {
+    }
+
+    /** RC07: every weather source with its current reading -- what the RC plans collections around. */
+    public List<MeteoParSource> meteoActuelle() {
+        return serviceMeteoRepository.findAllServicesMeteo().stream()
+                .map(source -> new MeteoParSource(source,
+                        mesureMeteoRepository.findFirstBySourceIdOrderByDateMesureDesc(source.getId()).orElse(null)))
+                .toList();
+    }
+
+    /** The simulated feed builds its next reading from the source's last one (see ImportScheduler). */
+    public Optional<MesureMeteo> derniereMesureMeteo(String sourceNom) {
+        return serviceMeteoRepository.findByNom(sourceNom)
+                .flatMap(source -> mesureMeteoRepository.findFirstBySourceIdOrderByDateMesureDesc(source.getId()));
+    }
+
+    /** Same, for one capteur on one verger. Empty when either name is unknown or the verger name is ambiguous. */
+    public Optional<MesureMaturite> derniereMesureMaturite(String capteurNom, String vergerNom) {
+        Optional<CapteurMaturite> capteur = capteurMaturiteRepository.findByNom(capteurNom);
+        List<Verger> vergers = vergerRepository.findByNom(vergerNom);
+        if (capteur.isEmpty() || vergers.size() != 1) {
+            return Optional.empty();
+        }
+        return mesureMaturiteRepository.findFirstByCapteurIdAndVergerIdOrderByDateMesureDesc(
+                capteur.get().getId(), vergers.get(0).getId());
     }
 }

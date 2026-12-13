@@ -22,6 +22,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.oliveconnect.service.pressoirs.LivraisonService;
+
+import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -43,10 +46,13 @@ public class ReceptionController {
 
     private final ReceptionService receptionService;
     private final PressoirService pressoirService;
+    private final LivraisonService livraisonService;
 
-    public ReceptionController(ReceptionService receptionService, PressoirService pressoirService) {
+    public ReceptionController(ReceptionService receptionService, PressoirService pressoirService,
+                               LivraisonService livraisonService) {
         this.receptionService = receptionService;
         this.pressoirService = pressoirService;
+        this.livraisonService = livraisonService;
     }
 
     @PostMapping
@@ -55,7 +61,10 @@ public class ReceptionController {
     public ReceptionReponse confirmer(@AuthenticationPrincipal UtilisateurAuthentifie responsable,
                                        @Valid @RequestBody ConfirmerReceptionRequest requete) {
         Reception reception = receptionService.confirmerReception(requete.pressoirId(), requete.tourneeId(), responsable.id(),
-                requete.poidsBrut(), requete.poidsNet(), requete.qualiteGlobale(), requete.tauxOlivesAbimees(),
+                requete.poidsBrut(), requete.poidsNet(),
+                requete.pesees() == null ? null : requete.pesees().stream()
+                        .map(p -> new ReceptionService.PeseeSaisie(p.demandeId(), p.poidsBrut(), p.poidsNet())).toList(),
+                requete.qualiteGlobale(), requete.tauxOlivesAbimees(),
                 requete.tauxImpuretes(), requete.indiceMaturite(), requete.observation());
         return ReceptionReponse.depuis(reception);
     }
@@ -64,7 +73,7 @@ public class ReceptionController {
     @PreAuthorize("hasRole('RESPONSABLE_PRESSOIR')")
     public ReceptionReponse ajouterPesee(@AuthenticationPrincipal UtilisateurAuthentifie responsable,
                                           @PathVariable String id, @Valid @RequestBody AjouterPeseeRequest requete) {
-        Reception reception = receptionService.ajouterPesee(id, responsable.id(), requete.poidsBrut(), requete.poidsNet());
+        Reception reception = receptionService.ajouterPesee(id, responsable.id(), requete.poidsBrut(), requete.poidsNet(), requete.demandeId());
         return ReceptionReponse.depuis(reception);
     }
 
@@ -79,23 +88,37 @@ public class ReceptionController {
 
     @PostMapping("/{id}/refuser")
     @PreAuthorize("hasRole('RESPONSABLE_PRESSOIR')")
-    public ReceptionReponse refuser(@AuthenticationPrincipal UtilisateurAuthentifie responsable, @PathVariable String id) {
-        Reception reception = receptionService.refuser(id, responsable.id());
+    public ReceptionReponse refuser(@AuthenticationPrincipal UtilisateurAuthentifie responsable, @PathVariable String id,
+                                    @Valid @RequestBody(required = false) RefuserReceptionRequest requete) {
+        Reception reception = receptionService.refuser(id, responsable.id(), requete != null ? requete.motif() : null);
         return ReceptionReponse.depuis(reception);
     }
 
     @GetMapping("/moi/historique")
     @PreAuthorize("hasRole('RESPONSABLE_PRESSOIR')")
-    public List<ReceptionReponse> monHistorique(@AuthenticationPrincipal UtilisateurAuthentifie responsable) {
+    public List<ReceptionReponse> monHistorique(@AuthenticationPrincipal UtilisateurAuthentifie responsable,
+                                                @RequestParam(required = false) LocalDate debut,
+                                                @RequestParam(required = false) LocalDate fin) {
         Pressoir pressoir = monPressoirOuEchouer(responsable);
-        return receptionService.listerHistorique(pressoir.getId()).stream().map(ReceptionReponse::depuis).toList();
+        return livraisonService.historique(pressoir, debut, fin).stream().map(ReceptionReponse::depuis).toList();
+    }
+
+    /** RP02 "Consulter les livraisons prévues": the tournées heading to the caller's pressoir, not received yet. */
+    @GetMapping("/moi/livraisons")
+    @PreAuthorize("hasRole('RESPONSABLE_PRESSOIR')")
+    public List<LivraisonReponse> mesLivraisons(@AuthenticationPrincipal UtilisateurAuthentifie responsable) {
+        Pressoir pressoir = monPressoirOuEchouer(responsable);
+        return livraisonService.livraisonsAttendues(pressoir).stream().map(LivraisonReponse::depuis).toList();
     }
 
     @GetMapping("/moi/performances")
     @PreAuthorize("hasRole('RESPONSABLE_PRESSOIR')")
-    public PerformancePressoir mesPerformances(@AuthenticationPrincipal UtilisateurAuthentifie responsable) {
+    public ReceptionService.Bilan mesPerformances(@AuthenticationPrincipal UtilisateurAuthentifie responsable,
+                                                  @RequestParam(required = false) LocalDate debut,
+                                                  @RequestParam(required = false) LocalDate fin) {
         Pressoir pressoir = monPressoirOuEchouer(responsable);
-        return receptionService.consulterPerformances(pressoir.getId());
+        LocalDate a = fin != null ? fin : LocalDate.now();
+        return receptionService.bilan(pressoir, debut != null ? debut : a.minusDays(29), a);
     }
 
     @GetMapping

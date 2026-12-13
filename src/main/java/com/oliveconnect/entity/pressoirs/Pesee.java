@@ -24,6 +24,9 @@ public class Pesee {
 
     private LocalDateTime datePesee;
 
+    /** RP04: the demande (verger) this weighing belongs to; null for a weighing of the whole benne. */
+    private String demandeId;
+
     /** Nullable: set when transmitted automatically by SystemePressoir (step 6). */
     private String sourceSystemeId;
 }

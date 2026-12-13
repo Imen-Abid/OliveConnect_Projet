@@ -75,10 +75,10 @@ class ReceptionWorkflowTest {
         String responsableId = "resp-perf-" + System.nanoTime();
         Pressoir pressoir = pressoirService.creerPressoir("Pressoir Perf", "Sousse", "2 rue Test", 5000.0, responsableId);
 
-        Tournee t1 = tourneeRepository.save(new Tournee());
+        Tournee t1 = tourneeRepository.save(tourneeTerminee());
         receptionService.confirmerReception(pressoir.getId(), t1.getId(), responsableId,
                 100.0, 90.0, QualiteOlives.BONNE, 1.0, 1.0, 40.0, "r1");
-        Tournee t2 = tourneeRepository.save(new Tournee());
+        Tournee t2 = tourneeRepository.save(tourneeTerminee());
         Reception r2 = receptionService.confirmerReception(pressoir.getId(), t2.getId(), responsableId,
                 200.0, 180.0, QualiteOlives.BONNE, 0.5, 0.5, 60.0, "r2");
         receptionService.refuser(r2.getId(), responsableId); // must be excluded from the aggregation (not CONFIRMEE)
@@ -93,7 +93,7 @@ class ReceptionWorkflowTest {
     void concurrentSavesOnTheSameReceptionAreRejectedByOptimisticLocking() {
         String responsableId = "resp-lock-" + System.nanoTime();
         Pressoir pressoir = pressoirService.creerPressoir("Pressoir Lock", "Sfax", "3 rue Test", 5000.0, responsableId);
-        Tournee tournee = tourneeRepository.save(new Tournee());
+        Tournee tournee = tourneeRepository.save(tourneeTerminee());
         Reception reception = receptionService.confirmerReception(pressoir.getId(), tournee.getId(), responsableId,
                 100.0, 95.0, QualiteOlives.BONNE, 1.0, 1.0, 50.0, "lock-test");
 
@@ -109,5 +109,11 @@ class ReceptionWorkflowTest {
         copieB.setObservation("mise a jour par B, sur une version maintenant obsolete");
         assertThrows(OptimisticLockingFailureException.class, () -> receptionRepository.save(copieB),
                 "saving a stale version must fail instead of silently overwriting A's update (lost-update race)");
+    }
+
+    private static Tournee tourneeTerminee() {
+        Tournee tournee = new Tournee();
+        tournee.setStatutTournee(StatutTournee.TERMINEE);
+        return tournee;
     }
 }

@@ -4,7 +4,9 @@ import com.oliveconnect.entity.utilisateurs.Utilisateur;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.mongodb.repository.MongoRepository;
+import org.springframework.data.mongodb.repository.Query;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -16,6 +18,14 @@ import java.util.Optional;
  * any casting on our part.
  */
 public interface UtilisateurRepository extends MongoRepository<Utilisateur, String> {
+
+    /**
+     * Active accounts of one role. Filters on _class because every role shares the
+     * "utilisateurs" collection: a sub-type repository's findAll() (e.g.
+     * ChefEquipeRepository) would return every user, whatever their role.
+     */
+    @Query("{ '_class': ?0, 'actif': true }")
+    List<Utilisateur> findActifsParClasse(String classe);
 
     Optional<Utilisateur> findByEmail(String email);
 

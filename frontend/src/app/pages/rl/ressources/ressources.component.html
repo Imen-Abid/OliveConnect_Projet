@@ -3,21 +3,12 @@
     <div class="head-title-group">
       <div class="badge-tag"><span>RESSOURCES</span></div>
       <h2>Ouvriers & Matériel Agricole</h2>
-      <p class="page-subtitle">Créez des ouvriers, tracteurs, bennes et équipements, et mettez à jour la disponibilité.</p>
+      <p class="page-subtitle">Ajoutez, modifiez et suivez les ouvriers, tracteurs, bennes et équipements ; vérifiez ce qui est libre à une date et signalez les indisponibilités.</p>
     </div>
     <div class="head-actions">
-      <input type="text" [(ngModel)]="searchText" name="searchText" placeholder="Rechercher réf, nom, immat..." style="background: rgba(0,0,0,0.4); color:#fff; border:1px solid rgba(255,255,255,0.2); padding:9px 14px; border-radius:12px;" />
-      <select [(ngModel)]="filtreStatut" name="filtreStatut" style="background: rgba(0,0,0,0.4); color:#fff; border:1px solid rgba(255,255,255,0.2); padding:9px 14px; border-radius:12px;">
-        <option value="TOUS">Tous les statuts</option>
-        <option value="DISPONIBLE">DISPONIBLE</option>
-        <option value="INDISPONIBLE">INDISPONIBLE</option>
-        <option value="AFFECTEE">AFFECTEE</option>
-        <option value="EN_PANNE">EN_PANNE</option>
-      </select>
-      <select [(ngModel)]="typeFiltre" (change)="charger()" name="typeFiltre" style="background: rgba(0,0,0,0.4); color:#fff; border:1px solid rgba(255,255,255,0.2); padding:9px 14px; border-radius:12px;">
-        <option value="MATERIEL">MATERIEL (Tracteurs, Bennes, Équipements)</option>
-        <option value="OUVRIER">OUVRIER</option>
-      </select>
+      <label class="champ-date">Disponibilité au
+        <input type="date" [(ngModel)]="dateConsultee" (change)="charger()" name="dateConsultee" class="champ-entete" />
+      </label>
       <button (click)="charger()" [disabled]="loading()" class="btn-secondary">Actualiser</button>
     </div>
   </div>
@@ -29,7 +20,7 @@
     <div class="card-title-row">
       <h3>Ajouter une Ressource</h3>
       <div class="row-actions">
-        <button (click)="createTab.set('OUVRIER')" [class]="createTab() === 'OUVRIER' ? 'btn-primary btn-sm' : 'btn-secondary btn-sm'">Ouvrier</button>
+        <button type="button" (click)="createTab.set('OUVRIER')" [class]="createTab() === 'OUVRIER' ? 'btn-primary btn-sm' : 'btn-secondary btn-sm'">Ouvrier</button>
         <button (click)="createTab.set('TRACTEUR')" [class]="createTab() === 'TRACTEUR' ? 'btn-primary btn-sm' : 'btn-secondary btn-sm'">Tracteur</button>
         <button (click)="createTab.set('BENNE')" [class]="createTab() === 'BENNE' ? 'btn-primary btn-sm' : 'btn-secondary btn-sm'">Benne</button>
         <button (click)="createTab.set('EQUIPEMENT')" [class]="createTab() === 'EQUIPEMENT' ? 'btn-primary btn-sm' : 'btn-secondary btn-sm'">Équipement</button>
@@ -79,35 +70,65 @@
   </div>
 
   <div class="content-glass-card glass-panel">
-    <div class="card-title-row"><h3>Ressources {{ typeFiltre }} ({{ filteredRessources().length }})</h3></div>
-    @if (filteredRessources().length === 0) {
-      <div class="empty-state">Aucune ressource trouvée.</div>
+    <div class="card-title-row">
+      <h3>Ressources le {{ formatJour(dateConsultee) }}</h3>
+      <span class="resume">{{ compteurs().libres }} libre(s) · {{ compteurs().occupees }} affectée(s) · {{ compteurs().horsService }} hors service</span>
+    </div>
+    <div class="filtres">
+      <div class="row-actions">
+        <button type="button" (click)="categorieFiltre.set('TOUS')" [class]="categorieFiltre() === 'TOUS' ? 'btn-primary btn-sm' : 'btn-secondary btn-sm'">Toutes</button>
+        @for (c of categories; track c) {
+          <button type="button" (click)="categorieFiltre.set(c)" [class]="categorieFiltre() === c ? 'btn-primary btn-sm' : 'btn-secondary btn-sm'">{{ libellesCategorie[c] }}</button>
+        }
+      </div>
+      <div class="row-actions">
+        <input type="text" [ngModel]="recherche()" (ngModelChange)="recherche.set($event)" name="recherche" placeholder="Rechercher réf., nom, immat..." class="champ-entete" />
+        <select [ngModel]="etatFiltre()" (ngModelChange)="etatFiltre.set($event)" name="etatFiltre" class="champ-entete">
+          <option value="TOUS">Tous les états</option>
+          <option value="LIBRES">Libres ce jour-là</option>
+          <option value="OCCUPEES">Affectées ce jour-là</option>
+          <option value="HORS_SERVICE">Hors service</option>
+        </select>
+      </div>
+    </div>
+
+    @if (filtrees().length === 0) {
+      <div class="empty-state">Aucune ressource ne correspond.</div>
     } @else {
       <div class="table-scroll">
         <table class="modern-table">
-          <thead><tr><th>ID</th><th>Référence</th><th>Sous-type / Détails</th><th>Statut Ressource</th><th>Action</th></tr></thead>
+          <thead><tr><th>Ressource</th><th>Catégorie</th><th>État</th><th>Le {{ dateConsultee }}</th><th>Actions</th></tr></thead>
           <tbody>
-            @for (r of filteredRessources(); track r.id) {
-              <tr>
-                <td><span class="id-chip">{{ r.id }}</span></td>
-                <td><strong class="copyable">{{ r.reference }}</strong></td>
+            @for (l of filtrees(); track l.ressource.id) {
+              <tr [class.selectionnee]="panneau()?.r?.id === l.ressource.id">
+                <td><strong>{{ nom(l.ressource) }}</strong><span class="sous-texte">{{ detail(l.ressource) }}{{ l.ressource.description ? ' · ' + l.ressource.description : '' }}</span></td>
+                <td>{{ libellesCategorie[categorieDe(l.ressource)] }}</td>
                 <td>
-                  @if (r.typeRessource === 'OUVRIER') {
-                    {{ r.prenom }} {{ r.nom }} ({{ r.role }})
+                  @if (horsService(l.ressource)) {
+                    <span class="status-pill en_maintenance">{{ l.ressource.typeRessource === 'OUVRIER' ? 'Indisponible' : 'En maintenance' }}</span>
+                    @if (l.ressource.motifIndisponibilite) { <span class="sous-texte">{{ l.ressource.motifIndisponibilite }}</span> }
                   } @else {
-                    {{ r.typeMateriel }} ·
-                    @if (r.immatriculation) { Immat: {{ r.immatriculation }} }
-                    @if (r.capacite) { Capacité: {{ r.capacite }} kg }
-                    @if (r.type) { Type: {{ r.type }} }
+                    <span class="status-pill disponible">En service</span>
                   }
                 </td>
-                <td><span class="status-pill" [class]="r.statutRessource.toLowerCase()">{{ r.statutRessource }}</span></td>
                 <td>
-                  @if (r.typeRessource === 'OUVRIER') {
-                    <button (click)="toggleDispoOuvrier(r)" class="btn-secondary btn-sm">
-                      {{ r.disponibilite ? 'Marquer Indisponible' : 'Marquer Disponible' }}
-                    </button>
-                  }
+                  @if (l.libre) {
+                    <span class="status-pill disponible">Libre</span>
+                  } @else if (!horsService(l.ressource)) {
+                    <span class="status-pill reservee">Affectée</span>
+                    <span class="sous-texte">{{ l.motif }}</span>
+                  } @else { — }
+                </td>
+                <td>
+                  <div class="row-actions">
+                    <button (click)="ouvrirModification(l.ressource)" class="btn-secondary btn-sm">Modifier</button>
+                    @if (horsService(l.ressource)) {
+                      <button (click)="changerService(l.ressource, true)" [disabled]="saving()" class="btn-primary btn-sm">Remettre en service</button>
+                    } @else {
+                      <button (click)="ouvrirService(l.ressource)" class="btn-secondary btn-sm">Signaler indisponible</button>
+                    }
+                    <button (click)="ouvrirHistorique(l.ressource)" class="btn-secondary btn-sm">Historique</button>
+                  </div>
                 </td>
               </tr>
             }
@@ -116,4 +137,77 @@
       </div>
     }
   </div>
+
+  @if (panneau(); as p) {
+    <div id="panneau-ressource" class="content-glass-card glass-panel">
+      <div class="card-title-row">
+        <h3>
+          @switch (p.mode) {
+            @case ('modifier') { Modifier {{ nom(p.r) }} }
+            @case ('service') { Signaler {{ nom(p.r) }} indisponible }
+            @case ('historique') { Historique de {{ nom(p.r) }} }
+          }
+        </h3>
+        <button (click)="panneau.set(null)" class="btn-secondary btn-sm">Fermer</button>
+      </div>
+
+      @switch (p.mode) {
+        @case ('modifier') {
+          <form (ngSubmit)="enregistrerModification(p.r)" class="form-grid">
+            <div class="field-group"><label for="ed-ref">Référence *</label><input id="ed-ref" [(ngModel)]="edition.reference" name="reference" required /></div>
+            @switch (categorieDe(p.r)) {
+              @case ('OUVRIER') {
+                <div class="field-group"><label for="ed-nom">Nom *</label><input id="ed-nom" [(ngModel)]="edition.nom" name="nom" required /></div>
+                <div class="field-group"><label for="ed-prenom">Prénom *</label><input id="ed-prenom" [(ngModel)]="edition.prenom" name="prenom" required /></div>
+                <div class="field-group"><label for="ed-role">Rôle / spécialité</label><input id="ed-role" [(ngModel)]="edition.role" name="role" /></div>
+              }
+              @case ('TRACTEUR') {
+                <div class="field-group"><label for="ed-immat">Immatriculation *</label><input id="ed-immat" [(ngModel)]="edition.immatriculation" name="immatriculation" required /></div>
+              }
+              @case ('BENNE') {
+                <div class="field-group"><label for="ed-cap">Capacité (kg) *</label><input id="ed-cap" type="number" min="1" [(ngModel)]="edition.capacite" name="capacite" required /></div>
+              }
+              @case ('EQUIPEMENT') {
+                <div class="field-group"><label for="ed-type">Type d'équipement *</label><input id="ed-type" [(ngModel)]="edition.type" name="type" placeholder="Filet, vibreur, échelle..." required /></div>
+              }
+            }
+            <div class="field-group full-width"><label for="ed-desc">Description / état</label><input id="ed-desc" [(ngModel)]="edition.description" name="description" placeholder="Ex. : révision faite en novembre" /></div>
+            <div class="field-group full-width barre-actions">
+              <button type="submit" [disabled]="saving()" class="btn-primary">Enregistrer</button>
+            </div>
+          </form>
+        }
+        @case ('service') {
+          <div class="panneau-action">
+            <label for="motif">Motif ({{ p.r.typeRessource === 'OUVRIER' ? 'congé, maladie…' : 'panne, maintenance, révision…' }})</label>
+            <input id="motif" type="text" maxlength="300" [(ngModel)]="motif" name="motif" placeholder="Ex. : panne hydraulique" />
+            <p class="sous-texte">La ressource ne pourra plus être affectée. Si elle est déjà prévue sur des tournées, le responsable de collecte et les chefs d'équipe seront prévenus pour que vous la remplaciez.</p>
+            <div class="row-actions">
+              <button (click)="changerService(p.r, false)" [disabled]="saving()" class="btn-danger btn-sm">Confirmer l'indisponibilité</button>
+            </div>
+          </div>
+        }
+        @case ('historique') {
+          @if (historique().length === 0) {
+            <div class="empty-state">Cette ressource n'a encore été affectée à aucune tournée.</div>
+          } @else {
+            <div class="table-scroll">
+              <table class="modern-table">
+                <thead><tr><th>Date</th><th>Tournée</th><th>Affectation</th></tr></thead>
+                <tbody>
+                  @for (u of historique(); track u.affectationId) {
+                    <tr>
+                      <td><strong>{{ u.datePrevue || u.date }}</strong></td>
+                      <td>@if (u.statutTournee) { <span class="status-pill" [class]="u.statutTournee.toLowerCase()">{{ u.statutTournee }}</span> } @else { — }</td>
+                      <td><span class="status-pill" [class]="u.statutAffectation.toLowerCase()">{{ u.statutAffectation }}</span></td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        }
+      }
+    </div>
+  }
 </div>

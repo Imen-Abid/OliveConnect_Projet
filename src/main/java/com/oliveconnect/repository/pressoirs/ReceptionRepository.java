@@ -21,6 +21,13 @@ public interface ReceptionRepository extends MongoRepository<Reception, String> 
     /** At most one per tournee -- matches the unique/sparse index on tourneeId. */
     Optional<Reception> findByTourneeId(String tourneeId);
 
+    List<Reception> findByTourneeIdIn(java.util.Collection<String> tourneeIds);
+
+    /** RP07/RP08/RP10: receptions of a pressoir over a period (bounds included). */
+    @org.springframework.data.mongodb.repository.Query(value = "{ 'pressoirId': ?0, 'dateReception': { $gte: ?1, $lt: ?2 } }",
+            sort = "{ 'dateReception': -1 }")
+    List<Reception> findDuPressoirEntre(String pressoirId, java.time.LocalDateTime debut, java.time.LocalDateTime finExclue);
+
     /** Dashboard: receptions still "en attente de confirmation" (RP03). */
     List<Reception> findByStatutReception(StatutReception statutReception);
 

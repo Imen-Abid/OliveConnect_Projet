@@ -1,5 +1,7 @@
 package com.oliveconnect.entity.pressoirs;
 
+import java.time.LocalDateTime;
+
 import com.oliveconnect.entity.enums.StatutPressoir;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -25,7 +27,13 @@ public class Pressoir {
 
     private String adresse;
 
+    /** RP08/RP09: daily processing capacity, in kg per day. */
     private Double capaciteTotale;
+
+    /** RP08: optional note shown to the responsables collecte (e.g. "une ligne en maintenance jusqu'au 15"). */
+    private String commentaireCapacite;
+
+    private LocalDateTime dateMiseAJourCapacite;
 
     /** Indexed: PressoirRepository.findByStatutPressoir -- RC checking which pressoirs have capacity. */
     @Indexed

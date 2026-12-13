@@ -75,6 +75,7 @@ export const routes: Routes = [
       { path: 'vergers', loadComponent: () => import('./pages/rc/vergers/vergers.component').then((m) => m.RcVergersComponent) },
       { path: 'tournees', loadComponent: () => import('./pages/rc/tournees/tournees.component').then((m) => m.RcTourneesComponent) },
       { path: 'pressoirs', loadComponent: () => import('./pages/rc/pressoirs/pressoirs.component').then((m) => m.RcPressoirsComponent) },
+      { path: 'performances', loadComponent: () => import('./pages/rc/performances/performances.component').then((m) => m.RcPerformancesComponent) },
     ],
   },
 

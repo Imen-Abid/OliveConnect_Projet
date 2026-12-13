@@ -9,7 +9,11 @@ import java.util.Optional;
 
 public interface MesureMaturiteRepository extends MongoRepository<MesureMaturite, String> {
 
-    List<MesureMaturite> findByCapteurId(String capteurId);
+    /** A capteur's 100 latest readings, newest first (supervision view, same order as the météo history). */
+    List<MesureMaturite> findTop100ByCapteurIdOrderByDateMesureDesc(String capteurId);
+
+    /** The simulated feed continues from this capteur's last reading on this verger. */
+    Optional<MesureMaturite> findFirstByCapteurIdAndVergerIdOrderByDateMesureDesc(String capteurId, String vergerId);
 
     List<MesureMaturite> findByVergerId(String vergerId);
 

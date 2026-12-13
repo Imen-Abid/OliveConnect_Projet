@@ -1,0 +1,15 @@
+/* The source whose history is open in the "Mesures" panel. */
+.ligne-selectionnee td {
+  background: rgba(132, 204, 22, 0.12);
+}
+
+/* Leaves room above the panel when it is scrolled into view, so its title isn't flush with the top edge. */
+.panneau-mesures {
+  scroll-margin-top: 16px;
+}
+
+.note-limite {
+  margin: 10px 0 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}

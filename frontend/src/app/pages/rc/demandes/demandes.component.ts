@@ -34,6 +34,8 @@ export class RcDemandesComponent implements OnInit {
         !q ||
         d.id.toLowerCase().includes(q) ||
         d.vergerId.toLowerCase().includes(q) ||
+        (d.vergerNom || '').toLowerCase().includes(q) ||
+        (d.agriculteurNom || '').toLowerCase().includes(q) ||
         (d.commentaire || '').toLowerCase().includes(q);
       return matchT && matchQ;
     });
@@ -68,15 +70,9 @@ export class RcDemandesComponent implements OnInit {
     this.successMsg.set('');
     this.vergersApi.validerDemande(d.id).subscribe({
       next: (res) => {
-        // Remember validated demande IDs in sessionStorage so RcTourneesComponent can offer them
-        try {
-          const existing: string[] = JSON.parse(sessionStorage.getItem('rc_validated_demandes') || '[]');
-          if (!existing.includes(res.id)) {
-            existing.unshift(res.id);
-            sessionStorage.setItem('rc_validated_demandes', JSON.stringify(existing.slice(0, 20)));
-          }
-        } catch {}
-        this.successMsg.set(`Demande de récolte (${res.typeRecolte} · ${res.quantiteEstimee} kg) VALIDÉE.`);
+        this.successMsg.set(
+          `Demande de récolte (${res.typeRecolte} · ${res.quantiteEstimee} kg) VALIDÉE : elle est proposée dans « Planifier une tournée ».`
+        );
         this.charger();
       },
       error: (err) => this.errorMsg.set(formatApiError(err)),

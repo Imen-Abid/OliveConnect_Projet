@@ -47,6 +47,7 @@ export class SidebarComponent implements OnInit {
     { id: 'vergers', label: 'Vergers & Maturité', route: '/rc/vergers', roles: ['RESPONSABLE_COLLECTE'] },
     { id: 'tournees', label: 'Tournées de Collecte', route: '/rc/tournees', roles: ['RESPONSABLE_COLLECTE'] },
     { id: 'pressoirs', label: 'Pressoirs & Bennes', route: '/rc/pressoirs', roles: ['RESPONSABLE_COLLECTE'] },
+    { id: 'performances', label: 'Performances', route: '/rc/performances', roles: ['RESPONSABLE_COLLECTE'] },
 
     // CHEF_EQUIPE
     { id: 'tournees', label: 'Mes Tournées & Terrain', route: '/ce/tournees', roles: ['CHEF_EQUIPE'] },
@@ -54,12 +55,12 @@ export class SidebarComponent implements OnInit {
     // RESPONSABLE_LOGISTIQUE
     { id: 'dashboard', label: 'Tableau de Bord', route: '/rl/dashboard', roles: ['RESPONSABLE_LOGISTIQUE'] },
     { id: 'ressources', label: 'Ouvriers & Matériel', route: '/rl/ressources', roles: ['RESPONSABLE_LOGISTIQUE'] },
-    { id: 'affectations', label: 'Affectations Tournées', route: '/rl/affectations', roles: ['RESPONSABLE_LOGISTIQUE'] },
+    { id: 'affectations', label: 'Calendrier & Affectations', route: '/rl/affectations', roles: ['RESPONSABLE_LOGISTIQUE'] },
     { id: 'incidents', label: 'Incidents Ouverts', route: '/rl/incidents', roles: ['RESPONSABLE_LOGISTIQUE'] },
 
     // RESPONSABLE_PRESSOIR
     { id: 'dashboard', label: 'Mon Pressoir & Capacité', route: '/rp/dashboard', roles: ['RESPONSABLE_PRESSOIR'] },
-    { id: 'receptions', label: 'Réceptions & Pesées', route: '/rp/receptions', roles: ['RESPONSABLE_PRESSOIR'] },
+    { id: 'receptions', label: 'Livraisons & Réceptions', route: '/rp/receptions', roles: ['RESPONSABLE_PRESSOIR'] },
 
     // ADMINISTRATEUR
     { id: 'dashboard', label: 'Supervision Admin', route: '/admin/dashboard', roles: ['ADMINISTRATEUR'] },
@@ -105,6 +106,9 @@ export class SidebarComponent implements OnInit {
   ngOnInit(): void {
     this.refreshUnreadCount();
     interval(15000)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.refreshUnreadCount());
+    this.vergersApi.notificationsLues$
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.refreshUnreadCount());
   }

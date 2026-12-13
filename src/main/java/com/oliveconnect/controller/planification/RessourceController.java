@@ -2,8 +2,10 @@ package com.oliveconnect.controller.planification;
 
 import com.oliveconnect.entity.enums.TypeRessource;
 import com.oliveconnect.entity.planification.Ouvrier;
+import com.oliveconnect.service.planification.AffectationService;
 import com.oliveconnect.service.planification.RessourceService;
 import jakarta.validation.Valid;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -16,7 +18,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 /**
  * RL07/RL08-RL11 (ResponsableLogistique provisioning and tracking
@@ -30,9 +34,48 @@ import java.util.List;
 public class RessourceController {
 
     private final RessourceService ressourceService;
+    private final AffectationService affectationService;
 
-    public RessourceController(RessourceService ressourceService) {
+    public RessourceController(RessourceService ressourceService, AffectationService affectationService) {
         this.ressourceService = ressourceService;
+        this.affectationService = affectationService;
+    }
+
+    /** RL07 "Consulter la disponibilité des ressources" at a date (default: today). */
+    @GetMapping("/disponibilite")
+    @PreAuthorize("hasAnyRole('RESPONSABLE_LOGISTIQUE', 'RESPONSABLE_COLLECTE')")
+    public List<DisponibiliteRessourceReponse> disponibiliteAu(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+        LocalDate jour = date != null ? date : LocalDate.now();
+        return affectationService.disponibilitesAu(jour).stream().map(d -> DisponibiliteRessourceReponse.depuis(d, jour)).toList();
+    }
+
+    /** RL02-RL05: edit an ouvrier, tracteur, benne or équipement. */
+    @PutMapping("/{id}")
+    @PreAuthorize("hasRole('RESPONSABLE_LOGISTIQUE')")
+    public RessourceReponse modifier(@PathVariable String id, @Valid @RequestBody ModifierRessourceRequest r) {
+        return RessourceReponse.depuis(ressourceService.modifier(id, new RessourceService.ModificationRessource(
+                r.reference(), r.description(), r.nom(), r.prenom(), r.role(), r.immatriculation(), r.capacite(), r.type())));
+    }
+
+    /**
+     * RL11 for any resource: out of service (ouvrier off work, matériel in
+     * maintenance) with a reason, or back. Returns the planned tournées it can
+     * no longer serve; their responsables collecte and chefs d'équipe are told.
+     */
+    @PutMapping("/{id}/disponibilite")
+    @PreAuthorize("hasRole('RESPONSABLE_LOGISTIQUE')")
+    public Map<String, Object> changerDisponibilite(@PathVariable String id, @Valid @RequestBody MettreAJourDisponibiliteRequest requete) {
+        AffectationService.ChangementDisponibilite c = affectationService.changerDisponibilite(id, requete.disponible(), requete.motif());
+        return Map.of("ressource", RessourceReponse.depuis(c.ressource()),
+                "tourneesImpactees", c.tourneesImpactees().stream().map(UtilisationRessourceReponse::depuis).toList());
+    }
+
+    /** RL03 "suivre": the resource's affectations with their tournées, most recent first. */
+    @GetMapping("/{id}/historique")
+    @PreAuthorize("hasRole('RESPONSABLE_LOGISTIQUE')")
+    public List<UtilisationRessourceReponse> historique(@PathVariable String id) {
+        return affectationService.historique(id).stream().map(UtilisationRessourceReponse::depuis).toList();
     }
 
     @PostMapping("/ouvriers")
@@ -91,6 +134,6 @@ public class RessourceController {
     @PutMapping("/ouvriers/{id}/disponibilite")
     @PreAuthorize("hasRole('RESPONSABLE_LOGISTIQUE')")
     public RessourceReponse mettreAJourDisponibilite(@PathVariable String id, @Valid @RequestBody MettreAJourDisponibiliteRequest requete) {
-        return RessourceReponse.depuis(ressourceService.mettreAJourDisponibiliteOuvrier(id, requete.disponible()));
+        return RessourceReponse.depuis(affectationService.changerDisponibilite(id, requete.disponible(), requete.motif()).ressource());
     }
 }

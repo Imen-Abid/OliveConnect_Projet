@@ -195,3 +195,26 @@
   border-color: rgba(120, 214, 60, 0.5);
   box-shadow: 0 0 0 3px rgba(120, 214, 60, 0.12);
 }
+
+.champ {
+  background: rgba(0, 0, 0, 0.4);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  padding: 9px 14px;
+  border-radius: 12px;
+}
+
+.sous-texte {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.sous-texte.note {
+  color: #fbbf24;
+}
+
+.alerte {
+  color: #f87171;
+}

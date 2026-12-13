@@ -3,13 +3,15 @@
     <div class="head-title-group">
       <div class="badge-tag"><span>DISPONIBILITÉS PRESSOIRS & RESSOURCES</span></div>
       <h2>Capacité Pressoirs & Bennes Disponibles</h2>
-      <p class="page-subtitle">Vérifiez les pressoirs disponibles et trouvez les bennes adaptées avant de planifier vos tournées.</p>
+      <p class="page-subtitle">Capacité encore disponible de chaque pressoir au jour choisi, communiquée par les pressoirs, et bennes adaptées.</p>
     </div>
     <div class="head-actions">
-      <select [(ngModel)]="statutPressoir" (change)="chargerTout()" name="statutPressoir" style="background: rgba(0,0,0,0.4); color:#fff; border:1px solid rgba(255,255,255,0.2); padding:9px 14px; border-radius:12px;">
-        <option value="DISPONIBLE">DISPONIBLE</option>
-        <option value="OCCUPE">OCCUPE</option>
-        <option value="INDISPONIBLE">INDISPONIBLE</option>
+      <input type="date" [(ngModel)]="date" (change)="chargerTout()" name="date" aria-label="Jour" class="champ" />
+      <select [ngModel]="statutPressoir()" (ngModelChange)="statutPressoir.set($event)" name="statutPressoir" aria-label="Statut" class="champ">
+        <option value="TOUS">Tous les statuts</option>
+        <option value="DISPONIBLE">Disponibles</option>
+        <option value="OCCUPE">Occupés</option>
+        <option value="INDISPONIBLE">Indisponibles</option>
       </select>
       <button (click)="chargerTout()" class="btn-secondary">Actualiser</button>
     </div>
@@ -18,22 +20,26 @@
   @if (errorMsg()) { <div class="alert-banner error">{{ errorMsg() }}</div> }
 
   <div class="content-glass-card glass-panel">
-    <div class="card-title-row"><h3>Pressoirs ({{ statutPressoir }})</h3></div>
+    <div class="card-title-row"><h3>Pressoirs le {{ date | date:'dd/MM/yyyy' }} ({{ pressoirs().length }})</h3></div>
     @if (pressoirs().length === 0) {
       <div class="empty-state">Aucun pressoir avec ce statut.</div>
     } @else {
       <div class="table-scroll">
         <table class="modern-table">
-          <thead><tr><th>ID</th><th>Nom</th><th>Localisation</th><th>Adresse</th><th>Capacité Totale</th><th>Statut</th></tr></thead>
+          <thead><tr><th>Pressoir</th><th>Statut</th><th>Capacité / jour</th><th>Reçu</th><th>Attendu</th><th>Disponible</th><th>Occupation</th></tr></thead>
           <tbody>
-            @for (p of pressoirs(); track p.id) {
+            @for (c of pressoirs(); track c.pressoir.id) {
               <tr>
-                <td><span class="id-chip">{{ p.id }}</span></td>
-                <td><strong>{{ p.nom }}</strong></td>
-                <td>{{ p.location }}</td>
-                <td>{{ p.adresse }}</td>
-                <td><strong>{{ p.capaciteTotale }} kg</strong></td>
-                <td><span class="status-pill" [class]="p.statutPressoir.toLowerCase()">{{ p.statutPressoir }}</span></td>
+                <td>
+                  <strong>{{ c.pressoir.nom }}</strong><span class="sous-texte">{{ c.pressoir.location }} · {{ c.pressoir.adresse }}</span>
+                  @if (c.pressoir.commentaireCapacite) { <span class="sous-texte note">{{ c.pressoir.commentaireCapacite }}</span> }
+                </td>
+                <td><span class="status-pill" [class]="c.pressoir.statutPressoir.toLowerCase()">{{ c.pressoir.statutPressoir }}</span></td>
+                <td>{{ kg(c.jour.capacite) }}</td>
+                <td>{{ kg(c.jour.chargeRecue) }}</td>
+                <td>{{ kg(c.jour.chargeAttendue) }}<span class="sous-texte">{{ c.jour.livraisonsAttendues }} tournée(s)</span></td>
+                <td><strong [class.alerte]="c.jour.disponible === 0">{{ c.jour.ferme ? 'Fermé' : kg(c.jour.disponible) }}</strong></td>
+                <td>{{ c.jour.tauxOccupation }} %</td>
               </tr>
             }
           </tbody>

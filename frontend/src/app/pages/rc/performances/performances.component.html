@@ -1,0 +1,86 @@
+<div class="module-page">
+  <div class="page-header-bar glass-panel">
+    <div class="head-title-group">
+      <div class="badge-tag"><span>PERFORMANCES</span></div>
+      <h2>Performances des Collectes</h2>
+      <p class="page-subtitle">Rendements, délais et taux de remplissage des bennes, calculés sur les tournées terminées.</p>
+    </div>
+    <div class="head-actions">
+      <button (click)="charger()" [disabled]="loading()" class="btn-secondary">Actualiser</button>
+    </div>
+  </div>
+
+  @if (errorMsg()) { <div class="alert-banner error">{{ errorMsg() }}</div> }
+
+  @if (perf(); as p) {
+    <div class="stats-grid">
+      <div class="stat-box glass-panel">
+        <span class="s-lbl">Tournées terminées</span>
+        <span class="s-val">{{ p.tourneesTerminees }}</span>
+        <span class="s-sub">{{ p.tourneesEnCours }} en cours · {{ p.tourneesPlanifiees }} planifiées · {{ p.tourneesAnnulees }} annulées</span>
+      </div>
+      <div class="stat-box glass-panel">
+        <span class="s-lbl">Quantité collectée</span>
+        <span class="s-val">{{ p.quantiteCollectee | number: '1.0-0' }} kg</span>
+        <span class="s-sub">{{ p.incidents }} incident(s) signalé(s)</span>
+      </div>
+      <div class="stat-box glass-panel">
+        <span class="s-lbl">Rendement moyen</span>
+        <span class="s-val" [class]="niveau(p.rendementMoyen)">{{ val(p.rendementMoyen, ' %') }}</span>
+        <span class="s-sub">Quantité collectée / quantité prévue</span>
+      </div>
+      <div class="stat-box glass-panel">
+        <span class="s-lbl">Remplissage des bennes</span>
+        <span class="s-val" [class]="niveau(p.tauxRemplissageMoyen)">{{ val(p.tauxRemplissageMoyen, ' %') }}</span>
+        <span class="s-sub">Quantité collectée / capacité des bennes affectées</span>
+      </div>
+      <div class="stat-box glass-panel">
+        <span class="s-lbl">Délais</span>
+        <span class="s-val">{{ val(p.delaiAttenteMoyenJours, ' j') }}</span>
+        <span class="s-sub">
+          Attente moyenne de l'agriculteur (demande → collecte) ·
+          retard de démarrage {{ val(p.retardDemarrageMoyenJours, ' j') }} · durée {{ val(p.dureeMoyenneHeures, ' h') }}
+        </span>
+      </div>
+    </div>
+
+    <div class="content-glass-card glass-panel">
+      <div class="card-title-row"><h3>Détail par tournée terminée ({{ p.tournees.length }})</h3></div>
+      @if (p.tournees.length === 0) {
+        <div class="empty-state">Aucune tournée terminée pour l'instant : les performances apparaîtront dès la première clôture.</div>
+      } @else {
+        <div class="table-scroll">
+          <table class="modern-table">
+            <thead>
+              <tr>
+                <th>Date prévue</th><th>Chef d'équipe</th><th>Collectes</th><th>Prévu → Collecté</th><th>Rendement</th>
+                <th>Remplissage bennes</th><th>Retard démarrage</th><th>Durée</th><th>Attente agriculteurs</th><th>Incidents</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (t of p.tournees; track t.tourneeId) {
+                <tr>
+                  <td><strong>{{ t.datePrevue }}</strong></td>
+                  <td>{{ t.chefEquipeNom || t.chefEquipeId }}</td>
+                  <td>{{ t.demandes }}</td>
+                  <td>{{ val(t.quantiteEstimee, ' kg') }} → <strong>{{ val(t.quantiteCollectee, ' kg') }}</strong></td>
+                  <td><span class="taux" [class]="niveau(t.rendement)">{{ val(t.rendement, ' %') }}</span></td>
+                  <td>
+                    <span class="taux" [class]="niveau(t.tauxRemplissage)">{{ val(t.tauxRemplissage, ' %') }}</span>
+                    @if (t.capaciteBennes) { <div class="sous-texte">{{ t.capaciteBennes }} kg de capacité</div> }
+                    @else { <div class="sous-texte">aucune benne affectée</div> }
+                  </td>
+                  <td>{{ val(t.retardDemarrageJours, ' j') }}</td>
+                  <td>{{ val(t.dureeHeures, ' h') }}</td>
+                  <td>{{ val(t.delaiAttenteJours, ' j') }}</td>
+                  <td>{{ t.incidents }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="note">« — » : donnée indisponible (par exemple une tournée clôturée avant l'enregistrement des heures de démarrage et de clôture, ou sans benne affectée).</p>
+      }
+    </div>
+  }
+</div>

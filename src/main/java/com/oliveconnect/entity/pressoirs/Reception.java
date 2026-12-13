@@ -46,6 +46,12 @@ public class Reception {
 
     private QualiteOlives qualiteGlobale;
 
+    /** Why the delivery was refused (RP06), null otherwise. */
+    private String motifRefus;
+
+    /** Quantity the tournée announced when it was received (collected, or else estimated): RP10 compares it with poidsNet. */
+    private Double quantiteAnnoncee;
+
     @Indexed
     private String pressoirId;
 

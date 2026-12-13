@@ -1,1 +1,1 @@
-{"indexes":[{"v":{"$numberInt":"2"},"key":{"_id":{"$numberInt":"1"}},"name":"_id_"},{"v":{"$numberInt":"2"},"key":{"email":{"$numberInt":"1"}},"name":"email","unique":true}],"uuid":"2bcac3f1a5474dc6badeaa58eaab62c9","collectionName":"demandes_inscription","type":"collection"}
+{"indexes":[{"v":{"$numberInt":"2"},"key":{"_id":{"$numberInt":"1"}},"name":"_id_"},{"v":{"$numberInt":"2"},"key":{"email":{"$numberInt":"1"}},"name":"email","unique":true}],"uuid":"37c8c5bcba35443597eb64570a49362d","collectionName":"demandes_inscription","type":"collection"}

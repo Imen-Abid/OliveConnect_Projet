@@ -3,7 +3,7 @@
     <div class="head-title-group">
       <div class="badge-tag"><span>SOURCES EXTERNES & MESURES</span></div>
       <h2>Sources Externes & Supervision Imports</h2>
-      <p class="page-subtitle">Services météo, capteurs de maturité, systèmes pressoirs et mesures importées en temps réel.</p>
+      <p class="page-subtitle">Services météo, capteurs de maturité, systèmes pressoirs et mesures importées automatiquement toutes les 5 minutes.</p>
     </div>
     <button (click)="chargerSources()" [disabled]="loading()" class="btn-secondary">Actualiser</button>
   </div>
@@ -17,13 +17,13 @@
         <thead><tr><th>ID</th><th>Nom</th><th>URL API</th><th>Format</th><th>Statut</th><th>Mesures</th></tr></thead>
         <tbody>
           @for (s of meteoSources(); track s.id) {
-            <tr>
+            <tr [class.ligne-selectionnee]="selectedId() === s.id">
               <td><span class="id-chip">{{ s.id }}</span></td>
               <td><strong>{{ s.nom }}</strong></td>
               <td>{{ s.urlAPI }}</td>
               <td>{{ s.format }}</td>
               <td><span class="status-pill" [class]="s.statut.toLowerCase()">{{ s.statut }}</span></td>
-              <td><button (click)="inspecterMeteo(s)" class="btn-secondary btn-sm">Historique Météo</button></td>
+              <td><button type="button" (click)="inspecterMeteo(s)" class="btn-secondary btn-sm" [attr.aria-pressed]="selectedId() === s.id">Historique Météo</button></td>
             </tr>
           }
         </tbody>
@@ -38,12 +38,12 @@
         <thead><tr><th>ID</th><th>Nom</th><th>Localisation</th><th>Format</th><th>Mesures</th></tr></thead>
         <tbody>
           @for (c of capteurs(); track c.id) {
-            <tr>
+            <tr [class.ligne-selectionnee]="selectedId() === c.id">
               <td><span class="id-chip">{{ c.id }}</span></td>
               <td><strong>{{ c.nom }}</strong></td>
               <td>{{ c.localisation }}</td>
               <td>{{ c.format }}</td>
-              <td><button (click)="inspecterCapteur(c)" class="btn-secondary btn-sm">Historique Capteur</button></td>
+              <td><button type="button" (click)="inspecterCapteur(c)" class="btn-secondary btn-sm" [attr.aria-pressed]="selectedId() === c.id">Historique Capteur</button></td>
             </tr>
           }
         </tbody>
@@ -71,13 +71,20 @@
   </div>
 
   @if (selectedLabel()) {
-    <div class="content-glass-card glass-panel">
+    <div #panneauMesures class="content-glass-card glass-panel panneau-mesures" aria-live="polite">
       <div class="card-title-row">
         <h3>Mesures — {{ selectedLabel() }}</h3>
         @if (derniereMeteo(); as dm) {
           <span class="status-pill actif">Dernière : {{ dm.temperature }}°C · {{ dm.humidite }}% hum · {{ dm.precipitation }} mm</span>
         }
+        <button type="button" (click)="fermerPanneau()" class="btn-secondary btn-sm">Fermer</button>
       </div>
+
+      @if (loadingMesures()) {
+        <div class="empty-state">Chargement des mesures…</div>
+      } @else if (mesuresErreur()) {
+        <div class="alert-banner error">{{ mesuresErreur() }}</div>
+      } @else {
 
       @if (mesuresMeteo().length > 0) {
         <div class="table-scroll">
@@ -116,8 +123,13 @@
         </div>
       }
 
+      @if (mesuresMeteo().length >= 100 || mesuresCapteur().length >= 100) {
+        <p class="note-limite">Les 100 mesures les plus récentes sont affichées.</p>
+      }
+
       @if (mesuresMeteo().length === 0 && mesuresCapteur().length === 0) {
         <div class="empty-state">Aucune mesure enregistrée pour cette source.</div>
+      }
       }
     </div>
   }

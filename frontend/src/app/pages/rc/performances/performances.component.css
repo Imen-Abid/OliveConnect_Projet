@@ -1,0 +1,30 @@
+.s-val.bon,
+.taux.bon {
+  color: #a6f376;
+}
+
+.s-val.moyen,
+.taux.moyen {
+  color: #fcd34d;
+}
+
+.s-val.faible,
+.taux.faible {
+  color: #fca5a5;
+}
+
+.taux {
+  font-weight: 700;
+}
+
+.sous-texte {
+  margin-top: 2px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.note {
+  margin: 10px 0 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
