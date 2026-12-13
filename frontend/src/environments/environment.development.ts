@@ -1,6 +1,6 @@
 export const environment = {
   production: false,
-  // ng serve (localhost:4200) and the Spring Boot API (forwarded on localhost:8082
-  // by VS Code when 8081 is occupied on the host) are two different origins in dev.
-  apiBaseUrl: 'http://localhost:8082',
+  // In development, ng serve (localhost:4200) and the Spring Boot API (localhost:8081,
+  // see server.port in application.yml) are two different origins.
+  apiBaseUrl: 'http://localhost:8081',
 };
